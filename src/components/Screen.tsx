@@ -6,7 +6,7 @@ import { colors, space } from "../theme/colors";
 type Props = { children: ReactNode; scroll?: boolean; bottomPad?: number; style?: ViewStyle; scrollKey?: number };
 
 /** White page with restrained blue ambient highlights. */
-export function Screen({ children, scroll = true, bottomPad = 110, style, scrollKey }: Props) {
+export function Screen({ children, scroll = true, bottomPad = 28, style, scrollKey }: Props) {
   const insets = useSafeAreaInsets();
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { ref.current?.scrollTo({ y: 0, animated: false }); }, [scrollKey]);

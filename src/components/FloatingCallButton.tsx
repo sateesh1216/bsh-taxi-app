@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Dimensions, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { Dimensions, PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { callSupport } from "../lib/contact";
 
@@ -8,8 +9,12 @@ const BUTTON_H = 58;
 const EDGE = 8;
 
 export function FloatingCallButton() {
+  const insets = useSafeAreaInsets();
   const { width, height } = Dimensions.get("window");
-  const [position, setPosition] = useState({ x: width - BUTTON_W - 14, y: height - BUTTON_H - 112 });
+  const bottomInset = insets.bottom > 0 ? insets.bottom : (Platform.OS === "android" ? 10 : 8);
+  const tabHeight = 56 + bottomInset;
+  const initialY = height - BUTTON_H - tabHeight - 16;
+  const [position, setPosition] = useState({ x: width - BUTTON_W - 14, y: initialY });
   const posRef = useRef(position);
   const movedRef = useRef(false);
   const dragStartRef = useRef(position);
@@ -20,7 +25,7 @@ export function FloatingCallButton() {
       movedRef.current = true;
       const next = {
         x: Math.max(EDGE, Math.min(width - BUTTON_W - EDGE, dragStartRef.current.x + gesture.dx)),
-        y: Math.max(EDGE + 28, Math.min(height - BUTTON_H - EDGE - 76, dragStartRef.current.y + gesture.dy)),
+        y: Math.max(EDGE + 28, Math.min(height - BUTTON_H - tabHeight - EDGE, dragStartRef.current.y + gesture.dy)),
       };
       posRef.current = next;
       setPosition(next);
