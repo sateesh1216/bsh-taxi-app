@@ -148,9 +148,13 @@ export interface BookingPayload {
 
 export interface PayNowPayload extends BookingPayload {
   /** Fare lookup keys - the server decides the amount from these. */
-  planA: string; // local package id  /  tour package id
+  planA: string; // local package id / tour package id / route fare key
   planB?: string;
   vehicle_key: string; // car id
+  /** Server must calculate the amount from its trusted fare table. */
+  payment_type?: "advance" | "full";
+  /** Fixed policy for guest advance checkout; server must enforce this value. */
+  advance_percentage?: 25;
 }
 
 export interface EnquiryResult {
@@ -169,6 +173,11 @@ export interface PaymentStatusResult {
   status: string;
   amount: number | string;
   paid_amount?: number | string | null;
+  /** "advance" or "full", returned by the backend for this checkout. */
+  payment_type?: "advance" | "full" | string | null;
+  /** Total booking fare and unpaid balance, when supplied by the backend. */
+  booking_total?: number | string | null;
+  balance_due?: number | string | null;
   payment_mode?: string | null;
   transaction_id?: string | null;
   paid_at?: string | null;
@@ -183,10 +192,17 @@ export function submitEnquiry(payload: BookingPayload) {
   });
 }
 
-/** "Pay Now" -> POST /api/payments/booking-now  (returns the gateway URL) */
+/**
+ * Guest-capable checkout -> POST /api/payments/booking-now.
+ * The backend MUST calculate the final amount from its own fare table:
+ * full = 100%; advance = 25%. Never trust a client-supplied amount.
+ * Auth is optional so signed-in users may still attach their token, while guests
+ * can check out without an account.
+ */
 export function startPayNow(payload: PayNowPayload) {
   return request<PayNowResult>("/payments/booking-now", {
     method: "POST",
+    auth: "optional",
     body: { ...payload, company_key: COMPANY_KEY },
   });
 }

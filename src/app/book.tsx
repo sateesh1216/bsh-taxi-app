@@ -13,10 +13,9 @@ import { LocationField } from "../components/Search";
 import { CAR_TYPES, LOCAL_FARES, LOCAL_PACKAGES, TERMS_AND_CONDITIONS, TOUR_FARES, TOUR_PACKAGES } from "../data/catalog";
 import { popularDrop, popularPickup, type PlaceSuggestion } from "../data/site";
 import { ApiError, startPayNow, submitEnquiry } from "../lib/api";
-import { KINDS, buildPayload, buildPayNow, fareFor, formatCurrency, newDraft, rows, tourPkg, validateContact, validateTrip, whatsappMessage, type Draft, type ServiceKind } from "../lib/booking";
+import { KINDS, buildPayload, buildPayNow, fareFor, formatCurrency, newDraft, rows, tourPkg, validateContact, validateTrip, whatsappMessage, outstationPayQuote, type Draft, type ServiceKind } from "../lib/booking";
 import { getEnquiry, saveEnquiry } from "../lib/storage";
 import { useAuth } from "../lib/auth";
-import { REQUIRE_LOGIN } from "../lib/authConfig";
 import { useT, type Key } from "../lib/i18n";
 import { getSavedPlaces, type SavedPlaces } from "../lib/prefs";
 import { whatsappSupport } from "../lib/contact";
@@ -34,6 +33,7 @@ export default function Book() {
   const [d, setD] = useState<Draft>(() => { const x = newDraft(initial, params.drop ?? ""); return { ...x, ...(params.pickup ? { pickup: params.pickup } : {}), ...(initialCarId ? { carId: initialCarId } : {}) }; });
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState<"enquiry" | "pay" | null>(null);
+  const [paymentChoice, setPaymentChoice] = useState<"advance" | "full">("advance");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedPlaces>({ home: "", office: "" });
 
@@ -69,13 +69,16 @@ export default function Book() {
   ], [saved, t]);
 
   const set = (p: Partial<Draft>) => { setError(null); setD((prev) => ({ ...prev, ...p })); };
-  const fare = fareFor(d);
-  const canPay = d.kind === "local" || d.kind === "tour";
+  const fixedFare = fareFor(d);
+  const routeQuote = outstationPayQuote(d);
+  const fare = fixedFare ?? routeQuote?.fare ?? null;
+  const canPay = d.kind === "local" || d.kind === "tour" || Boolean(routeQuote);
   const labels = [t("step_trip"), t("step_car"), t("step_confirm")];
 
   function carFare(id: Draft["carId"]) {
     if (d.kind === "local") return formatCurrency(LOCAL_FARES[id][d.localPkg]);
     if (d.kind === "tour") return formatCurrency(TOUR_FARES[d.tourId][id]);
+    if (d.kind === "outstation") { const q = outstationPayQuote({ ...d, carId: id }); return q ? formatCurrency(q.fare) : t("on_call"); }
     return t("on_call");
   }
 
@@ -89,17 +92,9 @@ export default function Book() {
     if (step === 1) router.back(); else setStep((s) => s - 1);
   }
 
-  /** Bookings must belong to an account when REQUIRE_LOGIN is on (see lib/authConfig.ts). */
-  const mustSignIn = REQUIRE_LOGIN && !user;
-  function askSignIn() {
-    setError(t("login_to_book"));
-    router.push("/login");
-  }
-
   async function onEnquiry() {
     const err = validateTrip(d) ?? validateContact(d);
     if (err) return setError(t(err));
-    if (mustSignIn) return askSignIn();
     setBusy("enquiry");
     try {
       const res = await submitEnquiry(buildPayload(d, account));
@@ -117,10 +112,13 @@ export default function Book() {
   async function onPay() {
     const err = validateTrip(d) ?? validateContact(d);
     if (err) return setError(t(err));
-    if (mustSignIn) return askSignIn();
     setBusy("pay");
     try {
-      const res = await startPayNow(buildPayNow(d, account));
+      const res = await startPayNow({
+        ...buildPayNow(d, account, routeQuote?.planA),
+        payment_type: paymentChoice,
+        advance_percentage: paymentChoice === "advance" ? 25 : undefined,
+      });
       if (!/^https?:\/\//i.test(res.redirectUrl || "")) throw new ApiError("Could not open the payment page. Please try again.");
       const rawNum = res.enquiry?.enquiry_number ?? (res as unknown as { enquiry?: { id?: unknown } })?.enquiry?.id;
       const number = rawNum != null ? String(rawNum) : `local-${Date.now()}`;
@@ -161,6 +159,7 @@ export default function Book() {
                 <LocationField label={t("lbl_pickup")} value={d.pickup} onChangeText={(pickup) => set({ pickup })} placeholder={t("ph_pickup")} popular={pickupList} limitToVizag />
                 <LocationField label={t("lbl_drop")} value={d.drop} onChangeText={(drop) => set({ drop })} placeholder={t("ph_drop")} popular={popularDrop} />
                 <Segmented options={[{ value: "one", label: t("one_way") }, { value: "round", label: t("round_trip") }]} value={d.round ? "round" : "one"} onChange={(v) => set({ round: v === "round" })} />
+                <Text style={s.tourSub}>Fixed online fares are available for selected Vizag round-trip routes. Other routes are confirmed by our team.</Text>
               </>
             )}
             {d.kind === "airport" && (
@@ -216,19 +215,64 @@ export default function Book() {
               <Text style={s.fareValue}>{fare !== null ? formatCurrency(fare) : t("fare_on_call")}</Text>
             </GlassCard>
 
-            {mustSignIn && (
-              <GlassCard style={{ padding: 14, gap: 10 }}>
-                <Text style={s.tourSub}>{t("login_to_book")}</Text>
-                <Button label={t("sign_in")} variant="glass" onPress={() => router.push("/login")} />
-              </GlassCard>
-            )}
-
             <Label>{t("your_details")}</Label>
             <Field label={t("lbl_name")} value={d.name} onChangeText={(name) => set({ name })} placeholder={t("ph_name")} />
             <Field label={t("lbl_mobile")} value={d.mobile} onChangeText={(mobile) => set({ mobile })} placeholder={t("ph_mobile")} keyboardType="phone-pad" autoCapitalize="none" />
             <Field label={t("lbl_email")} value={d.email} onChangeText={(email) => set({ email })} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
 
-            {canPay && <Button label={t("send_enquiry")} variant="glass" onPress={onEnquiry} disabled={busy !== null} />}
+            <View style={s.paymentOptions}>
+              {canPay && fare !== null && (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: paymentChoice === "advance" }}
+                    onPress={() => setPaymentChoice("advance")}
+                    style={{ flex: 1, minWidth: 140 }}
+                  >
+                    <GlassCard style={[s.paymentOption, paymentChoice === "advance" && s.payOption]}>
+                      <View style={s.paymentOptionHeading}>
+                        <Ionicons name="wallet-outline" size={17} color={colors.amber} />
+                        <Text style={s.paymentOptionTitle}>Pay 25% Advance</Text>
+                      </View>
+                      <Text style={s.paymentOptionText}>
+                        {formatCurrency(Math.round(fare * 0.25))} now · Balance {formatCurrency(fare - Math.round(fare * 0.25))} later
+                      </Text>
+                      {paymentChoice === "advance" && <Text style={s.paymentSelected}>Selected</Text>}
+                    </GlassCard>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: paymentChoice === "full" }}
+                    onPress={() => setPaymentChoice("full")}
+                    style={{ flex: 1, minWidth: 140 }}
+                  >
+                    <GlassCard style={[s.paymentOption, paymentChoice === "full" && s.payOption]}>
+                      <View style={s.paymentOptionHeading}>
+                        <Ionicons name="card-outline" size={17} color={colors.amber} />
+                        <Text style={s.paymentOptionTitle}>Pay Full</Text>
+                      </View>
+                      <Text style={s.paymentOptionText}>{formatCurrency(fare)} securely online now.</Text>
+                      {paymentChoice === "full" && <Text style={s.paymentSelected}>Selected</Text>}
+                    </GlassCard>
+                  </Pressable>
+                </>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                onPress={onEnquiry}
+                disabled={busy !== null}
+                style={{ width: "100%" }}
+              >
+                <GlassCard style={s.paymentOption}>
+                  <View style={s.paymentOptionHeading}>
+                    <Ionicons name="send-outline" size={17} color={colors.white} />
+                    <Text style={s.paymentOptionTitle}>Book Now</Text>
+                  </View>
+                  <Text style={s.paymentOptionText}>No payment now. Our team will call you to confirm your ride{canPay ? "." : " and fare."}</Text>
+                </GlassCard>
+              </Pressable>
+            </View>
+            <Text style={s.paymentNote}>{canPay ? "Fixed fare. Tolls, parking and waiting charges (if any) are extra." : "Our team confirms the fare on call before your trip."}</Text>
             <Button label={t("quick_whatsapp")} variant="outline" onPress={() => { const e = validateTrip(d) ?? validateContact(d); e ? setError(t(e)) : whatsappSupport(whatsappMessage(d)); }} />
             <Text style={s.terms}>{TERMS_AND_CONDITIONS.map((x, i) => `${i + 1}. ${x}`).join("\n")}</Text>
           </View>
@@ -245,9 +289,18 @@ export default function Book() {
             {step < 3 ? (
               <Button label={step === 1 ? t("next_car") : t("next_confirm")} onPress={next} style={{ flex: 2 }} />
             ) : canPay ? (
-              <Button label={`${t("pay_now")} ${formatCurrency(fare)}`} onPress={onPay} style={{ flex: 2 }} />
+              <>
+                <Button label={t("send_enquiry")} variant="glass" onPress={onEnquiry} disabled={busy !== null} style={{ flex: 1 }} />
+                <Button
+                  label={paymentChoice === "advance"
+                    ? `Pay 25% Advance ${formatCurrency(Math.round((fare ?? 0) * 0.25))}`
+                    : `Pay Full ${formatCurrency(fare)}`}
+                  onPress={onPay}
+                  style={{ flex: 1.35 }}
+                />
+              </>
             ) : (
-              <Button label={t("send_enquiry")} onPress={onEnquiry} style={{ flex: 2 }} />
+              <Button label="Book Now" onPress={onEnquiry} style={{ flex: 2 }} />
             )}
           </>
         )}
@@ -265,6 +318,14 @@ const s = StyleSheet.create({
   fare: { padding: 16, gap: 4 },
   fareLabel: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted },
   fareValue: { fontFamily: fonts.heading, fontSize: 24, color: colors.amber },
+  paymentOptions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  paymentOption: { flex: 1, padding: 12, gap: 7 },
+  payOption: { borderColor: colors.amber, borderWidth: 1 },
+  paymentOptionHeading: { flexDirection: "row", alignItems: "center", gap: 6 },
+  paymentOptionTitle: { fontFamily: fonts.heading, fontSize: 13, color: colors.white },
+  paymentOptionText: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.textMuted },
+  paymentSelected: { fontFamily: fonts.heading, fontSize: 10, color: colors.amber, marginTop: 2 },
+  paymentNote: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.textMuted },
   error: { position: "absolute", top: -34, left: 0, right: 0, textAlign: "center", fontFamily: fonts.semibold, fontSize: 13, color: colors.danger, backgroundColor: "rgba(6,15,36,0.92)", paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, overflow: "hidden" },
   terms: { fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.textMuted },
 });

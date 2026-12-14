@@ -28,7 +28,7 @@ function toOutcome(raw: string | null | undefined): Outcome {
 }
 
 const COPY: Record<Outcome, { title: string; text: string; icon: "checkmark-circle" | "time" | "close-circle" | "alert-circle" }> = {
-  success: { title: "Payment successful", text: "Thank you! Your booking is confirmed. Our team will contact you with the driver and vehicle details.", icon: "checkmark-circle" },
+  success: { title: "Payment successful", text: "Thank you! Your payment has been received. Our team will contact you with the booking details.", icon: "checkmark-circle" },
   pending: { title: "Confirming your payment…", text: "Please wait while we confirm your payment with the bank.", icon: "time" },
   failed: { title: "Payment failed", text: "Your payment could not be completed. If an amount was deducted, your bank will refund it automatically.", icon: "close-circle" },
   cancelled: { title: "Payment cancelled", text: "You cancelled the payment. No money has been charged.", icon: "close-circle" },
@@ -65,13 +65,18 @@ export default function PaymentResult() {
   }, [check]);
 
   const c = COPY[outcome];
+  const successText = info?.payment_type === "advance"
+    ? "Your 25% advance payment has been received. The remaining balance is payable later as agreed with our team."
+    : c.text;
   const color = outcome === "success" ? colors.amber : outcome === "pending" ? colors.white : colors.danger;
   const rows = [
     ...(number ? [{ label: "Enquiry no.", value: number }] : []),
     ...(ref ? [{ label: "Payment reference", value: ref }] : []),
     ...(info?.transaction_id ? [{ label: "Gateway transaction ID", value: info.transaction_id }] : []),
     ...(info?.payment_mode ? [{ label: "Payment method", value: info.payment_mode }] : []),
-    ...(info && outcome === "success" ? [{ label: "Amount paid", value: formatCurrency(info.paid_amount ?? info.amount) }] : []),
+    ...(info && outcome === "success" ? [{ label: info.payment_type === "advance" ? "Advance paid" : "Amount paid", value: formatCurrency(info.paid_amount ?? info.amount) }] : []),
+    ...(info?.booking_total != null ? [{ label: "Total booking fare", value: formatCurrency(info.booking_total) }] : []),
+    ...(info?.balance_due != null && Number(info.balance_due) > 0 ? [{ label: "Balance due", value: formatCurrency(info.balance_due) }] : []),
     ...(info?.paid_at ? [{ label: "Paid at", value: info.paid_at }] : []),
   ];
 
@@ -80,7 +85,7 @@ export default function PaymentResult() {
       <View style={s.center}>
         {outcome === "pending" && !gaveUp ? <ActivityIndicator size="large" color={colors.amber} /> : <Ionicons name={c.icon} size={72} color={color} />}
         <Text style={s.h1}>{gaveUp && outcome === "pending" ? "Still confirming" : c.title}</Text>
-        <Text style={s.sub}>{gaveUp && outcome === "pending" ? "The bank is taking longer than usual. Check again in a minute, or contact us with your reference." : c.text}</Text>
+        <Text style={s.sub}>{gaveUp && outcome === "pending" ? "The bank is taking longer than usual. Check again in a minute, or contact us with your reference." : outcome === "success" ? successText : c.text}</Text>
       </View>
       {rows.length > 0 && <GlassCard style={{ marginTop: 24, paddingHorizontal: 18, paddingVertical: 8 }}><Rows rows={rows} /></GlassCard>}
       <View style={{ gap: 10, marginTop: 20 }}>

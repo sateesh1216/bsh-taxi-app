@@ -39,7 +39,8 @@
         {
           "locationWhenInUsePermission": "Allow BSH Taxi Services to use your location to set pickup address."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "scheme": "bshtaxi",
     "backgroundColor": "#060F24",

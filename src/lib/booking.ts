@@ -1,6 +1,7 @@
 import { CAR_TYPES, LOCAL_FARES, LOCAL_PACKAGES, TERMS_AND_CONDITIONS, TOUR_FARES, TOUR_PACKAGES, type CarId, type LocalPackageId, type TourId } from "../data/catalog";
 import type { BookingPayload, PayNowPayload } from "./api";
 import type { Key } from "./i18n";
+import outstationPriceData from "../data/site/outstationPrices.json";
 
 export type Account = { email: string };
 
@@ -111,8 +112,37 @@ export function buildPayload(d: Draft, account?: Account): BookingPayload {
   return { ...base, service_type: SERVICE_TYPE.tour, tour_package_type: t.name, travel_date: toISODate(d.date), notes: `Tour: ${t.name} (${t.days}D/${t.nights}N). Fare shown in app: ${formatCurrency(fare)}. Booked from app.${who}` };
 }
 
-export function buildPayNow(d: Draft, account?: Account): PayNowPayload {
-  return { ...buildPayload(d, account), planA: d.kind === "tour" ? d.tourId : d.localPkg, vehicle_key: d.carId };
+
+/**
+ * Website-equivalent fixed round-trip quote for supported Vizag outstation routes.
+ * The backend receives the route key (never a client-calculated amount).
+ */
+export function outstationPayQuote(d: Draft): { fare: number; planA: string } | null {
+  if (d.kind !== "outstation" || !d.round) return null;
+  const { outstationPrices } = require("../data/site/outstationPrices.json") as {
+    outstationPrices: Record<string, Record<string, number>>;
+  };
+  const clean = (v: string) => v.toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  const isVizag = (v: string) => /vizag|visakhapatnam|visakapatnam|vishakhapatnam/i.test(v);
+  const from = clean(d.pickup);
+  const to = clean(d.drop);
+  const match = Object.keys(outstationPrices).find((slug) => {
+    const alias = slug.replace(/^vizag-to-/, "").replace(/-taxi$/, "").replace(/-/g, " ");
+    return to.includes(alias) && (isVizag(from) || !from) || from.includes(alias) && isVizag(to);
+  });
+  if (!match) return null;
+  const vehicleSlug: Record<CarId, string> = {
+    sedan: "swift-dzire",
+    suv: "ertiga",
+    innova_crysta: "innova-crysta",
+    tempo_traveller: "tempo-traveller",
+  };
+  const fare = outstationPrices[match]?.[vehicleSlug[d.carId]];
+  return typeof fare === "number" ? { fare, planA: `out_round:${match}` } : null;
+}
+
+export function buildPayNow(d: Draft, account?: Account, planAOverride?: string): PayNowPayload {
+  return { ...buildPayload(d, account), planA: planAOverride ?? (d.kind === "tour" ? d.tourId : d.localPkg), vehicle_key: d.carId };
 }
 
 /** WhatsApp text for a booking that already exists (built from saved rows). */
