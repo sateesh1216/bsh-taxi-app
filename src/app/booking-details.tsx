@@ -47,7 +47,11 @@ export default function BookingDetailsScreen() {
       await WebBrowser.openBrowserAsync(res.redirectUrl);
       router.push({ pathname: "/payment-result", params: { ref: res.payment.merchant_txn_id, number: String(data?.enquiry.enquiry_number ?? "") } });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Unable to start the payment. Please try again.");
+      if (e instanceof ApiError && e.status >= 500) {
+        setError("Payment server is temporarily unavailable. Please use Call us or WhatsApp us below.");
+      } else {
+        setError(e instanceof ApiError ? e.message : "Unable to start the payment. Please try again.");
+      }
     } finally {
       setPaying(null);
     }

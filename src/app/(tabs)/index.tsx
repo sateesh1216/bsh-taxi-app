@@ -69,21 +69,38 @@ const OUTSTATION_IMAGES: Record<string, string> = {
 const HERO_IMAGE = require("../../../assets/site/Destinations-Vizag-local-taxi-services-bshtaxiservices.webp");
 const RESUME_IMAGE = require("../../../assets/site/Our-Services-car-img-s-outstation-bshtaxiservices.webp");
 
-const SERVICE_FIXED: Record<string, { fare: number; href: (pickup: string) => string }> = {
+const SERVICE_FIXED: Record<string, { fare: number; href: (pickup: string, drop?: string) => string }> = {
   "local-taxi": {
     fare: LOCAL_FARES.sedan.pkg8_80,
-    href: (pickup) => (pickup ? `/book?type=local&pickup=${encodeURIComponent(pickup)}&step=3` : "/book?type=local"),
+    href: (pickup, drop) => {
+      const qs = [
+        "type=local",
+        pickup ? `pickup=${encodeURIComponent(pickup)}` : "",
+        drop ? `drop=${encodeURIComponent(drop)}` : "",
+        pickup && drop ? "step=3" : "",
+      ].filter(Boolean).join("&");
+      return `/book?${qs}`;
+    },
   },
   "tour-packages": {
     fare: TOUR_FARES.vizag_local_tour_package.sedan,
-    href: () => "/book?type=tour&tourId=vizag_local_tour_package&step=3",
+    href: (pickup, drop) => {
+      const qs = [
+        "type=tour",
+        "tourId=vizag_local_tour_package",
+        pickup ? `pickup=${encodeURIComponent(pickup)}` : "",
+        drop ? `drop=${encodeURIComponent(drop)}` : "",
+        pickup && drop ? "step=3" : "",
+      ].filter(Boolean).join("&");
+      return `/book?${qs}`;
+    },
   },
 };
 
 const DESTINATION_FIXED: Record<string, { fare: number; href: string }> = {
   "araku-valley": {
     fare: TOUR_FARES.araku_1d.sedan,
-    href: "/book?type=tour&tourId=araku_1d&step=3",
+    href: "/book?type=tour&tourId=araku_1d",
   },
   lambasingi: {
     fare: 5000,
@@ -91,7 +108,7 @@ const DESTINATION_FIXED: Record<string, { fare: number; href: string }> = {
   },
   "vizag-local": {
     fare: TOUR_FARES.vizag_local_tour_package.sedan,
-    href: "/book?type=tour&tourId=vizag_local_tour_package&step=3",
+    href: "/book?type=tour&tourId=vizag_local_tour_package",
   },
   "annavaram-temple": {
     fare: 5000,
@@ -200,7 +217,7 @@ export default function Home() {
 
   const first = user ? (user.name || user.email).trim().split(" ")[0] : "";
   const lastRoute = last
-    ? last.rows.filter((r) => ["Pickup", "From", "To", "Package"].includes(r.label)).map((r) => r.value).join(" · ")
+    ? last.rows.filter((r) => ["Pickup", "Last drop", "From", "To", "Package"].includes(r.label)).map((r) => r.value).join(" · ")
     : "";
 
   const pickupSuggestions = useMemo(() => {
@@ -256,31 +273,31 @@ export default function Home() {
 
     const airportMatch: DestMatch[] = !q || "visakhapatnam airport".includes(q)
       ? [{
-          id: "airport-vizag",
-          title: "Visakhapatnam Airport",
-          subtitle: "On-time airport pickup or drop",
-          badge: "Airport",
-          badgeBg: "#FFF4DB",
-          badgeColor: "#B77200",
-          fare: null,
-          deal: { kind: "airport", title: "Visakhapatnam Airport", badge: "Airport Transfer", fare: null },
-        }]
+        id: "airport-vizag",
+        title: "Visakhapatnam Airport",
+        subtitle: "On-time airport pickup or drop",
+        badge: "Airport",
+        badgeBg: "#FFF4DB",
+        badgeColor: "#B77200",
+        fare: null,
+        deal: { kind: "airport", title: "Visakhapatnam Airport", badge: "Airport Transfer", fare: null },
+      }]
       : [];
 
     const dropPlaces: DestMatch[] = q
       ? popularDrop
-          .filter((p) => `${p.primary} ${p.secondary}`.toLowerCase().includes(q))
-          .slice(0, 3)
-          .map((p) => ({
-            id: `drop-${p.primary}`,
-            title: p.primary,
-            subtitle: p.secondary || "Outstation destination",
-            badge: "Place",
-            badgeBg: "#EBF3FF",
-            badgeColor: colors.royalBlue,
-            fare: null,
-            deal: { kind: "outstation", drop: p.fullLabel, title: p.primary, badge: "Outstation", fare: null, round: false },
-          }))
+        .filter((p) => `${p.primary} ${p.secondary}`.toLowerCase().includes(q))
+        .slice(0, 3)
+        .map((p) => ({
+          id: `drop-${p.primary}`,
+          title: p.primary,
+          subtitle: p.secondary || "Outstation destination",
+          badge: "Place",
+          badgeBg: "#EBF3FF",
+          badgeColor: colors.royalBlue,
+          fare: null,
+          deal: { kind: "outstation", drop: p.fullLabel, title: p.primary, badge: "Outstation", fare: null, round: false },
+        }))
       : [];
 
     return [...tourItems, ...routeItems, ...airportMatch, ...dropPlaces].slice(0, 6);
@@ -326,12 +343,14 @@ export default function Home() {
     const dateIso = travelDate.toISOString();
 
     if (selectedDeal?.kind === "tour") {
+      const tourDrop = drop && drop.toLowerCase() !== selectedDeal.title.toLowerCase() ? drop : "";
       const qs = [
         "type=tour",
         `tourId=${encodeURIComponent(selectedDeal.tourId)}`,
         `date=${encodeURIComponent(dateIso)}`,
         pickup ? `pickup=${encodeURIComponent(pickup)}` : "",
-        directPay ? "step=3" : "",
+        tourDrop ? `drop=${encodeURIComponent(tourDrop)}` : "",
+        directPay && pickup && tourDrop ? "step=3" : "",
       ].filter(Boolean).join("&");
       router.push(`/book?${qs}`);
       return;
@@ -468,289 +487,289 @@ export default function Home() {
 
             {/* ---------- Floating White Pickup / Destination Card ---------- */}
             <FadeInView delay={110} distance={20}>
-            <View style={s.bookingCard}>
-              <TaxiRouteMotion />
-              <View style={s.inputsRow}>
-                <View style={[s.inputBox, activeField === "pickup" && s.inputBoxActive]}>
-                  <Ionicons name="location" size={18} color={colors.royalBlue} />
-                  <View style={s.inputTextWrap}>
-                    <Text style={s.inputLabel}>{t("lbl_pickup")}</Text>
-                    <TextInput
-                      value={pickupText}
-                      onFocus={() => setActiveField("pickup")}
-                      onChangeText={(val) => {
-                        setPickupText(val);
-                        setActiveField("pickup");
-                      }}
-                      placeholder={saved.home || "Your location"}
-                      placeholderTextColor={colors.deepNavy}
-                      style={s.inputValue}
-                      returnKeyType="next"
-                    />
+              <View style={s.bookingCard}>
+                <TaxiRouteMotion />
+                <View style={s.inputsRow}>
+                  <View style={[s.inputBox, activeField === "pickup" && s.inputBoxActive]}>
+                    <Ionicons name="location" size={18} color={colors.royalBlue} />
+                    <View style={s.inputTextWrap}>
+                      <Text style={s.inputLabel}>{t("lbl_pickup")}</Text>
+                      <TextInput
+                        value={pickupText}
+                        onFocus={() => setActiveField("pickup")}
+                        onChangeText={(val) => {
+                          setPickupText(val);
+                          setActiveField("pickup");
+                        }}
+                        placeholder={saved.home || "Your location"}
+                        placeholderTextColor={colors.deepNavy}
+                        style={s.inputValue}
+                        returnKeyType="next"
+                      />
+                    </View>
+                    {pickupText ? (
+                      <Pressable accessibilityLabel="Clear pickup" onPress={() => setPickupText("")} hitSlop={8}>
+                        <Ionicons name="close-circle" size={16} color="#94A3B8" />
+                      </Pressable>
+                    ) : null}
                   </View>
-                  {pickupText ? (
-                    <Pressable accessibilityLabel="Clear pickup" onPress={() => setPickupText("")} hitSlop={8}>
-                      <Ionicons name="close-circle" size={16} color="#94A3B8" />
-                    </Pressable>
-                  ) : null}
-                </View>
 
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Swap pickup and destination"
-                  onPress={handleSwap}
-                  style={s.swapBtn}
-                >
-                  <Animated.View style={{ transform: [{ rotate: swapRotate }] }}>
-                    <Ionicons name="swap-horizontal" size={18} color={colors.royalBlue} />
-                  </Animated.View>
-                </Pressable>
-
-                <View style={[s.inputBox, activeField === "drop" && s.inputBoxActive]}>
-                  <Ionicons name="location" size={18} color={colors.gold} />
-                  <View style={s.inputTextWrap}>
-                    <Text style={s.inputLabel}>Destination / Tour</Text>
-                    <TextInput
-                      value={dropText}
-                      onFocus={() => setActiveField("drop")}
-                      onChangeText={(val) => {
-                        setDropText(val);
-                        setSelectedDeal(null);
-                        setActiveField("drop");
-                      }}
-                      placeholder={t("where_to")}
-                      placeholderTextColor={colors.deepNavy}
-                      style={s.inputValue}
-                      returnKeyType="done"
-                      onSubmitEditing={handleBookNow}
-                    />
-                  </View>
-                  {dropText ? (
-                    <Pressable
-                      accessibilityLabel="Clear destination"
-                      onPress={() => {
-                        setDropText("");
-                        setSelectedDeal(null);
-                      }}
-                      hitSlop={8}
-                    >
-                      <Ionicons name="close-circle" size={16} color="#94A3B8" />
-                    </Pressable>
-                  ) : null}
-                </View>
-              </View>
-
-              {/* Pickup Autocomplete & Current Location */}
-              {activeField === "pickup" ? (
-                <View style={s.suggestWrap}>
                   <Pressable
                     accessibilityRole="button"
-                    disabled={locBusy}
-                    onPress={useCurrentLocation}
-                    style={[s.suggestRow, s.suggestTopRow]}
+                    accessibilityLabel="Swap pickup and destination"
+                    onPress={handleSwap}
+                    style={s.swapBtn}
                   >
-                    <View style={s.suggestIcon}><Ionicons name={locBusy ? "hourglass-outline" : "locate"} size={15} color={colors.royalBlue} /></View>
-                    <Text style={s.suggestGpsText}>{locBusy ? "Detecting location…" : "Use my current location"}</Text>
+                    <Animated.View style={{ transform: [{ rotate: swapRotate }] }}>
+                      <Ionicons name="swap-horizontal" size={18} color={colors.royalBlue} />
+                    </Animated.View>
                   </Pressable>
-                  {locError ? <Text style={s.locError}>{locError}</Text> : null}
-                  {pickupSuggestions.map((p) => (
-                    <Pressable
-                      key={`${p.primary}-${p.fullLabel}`}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        setPickupText(p.fullLabel);
-                        setActiveField(null);
-                      }}
-                      style={s.suggestRow}
-                    >
-                      <Ionicons name="location-outline" size={16} color={colors.textMuted} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.suggestTitle} numberOfLines={1}>{p.primary}</Text>
-                        {p.secondary ? <Text style={s.suggestSub} numberOfLines={1}>{p.secondary}</Text> : null}
-                      </View>
-                    </Pressable>
-                  ))}
-                  <Pressable onPress={() => setActiveField(null)} style={s.suggestClose}>
-                    <Text style={s.suggestCloseText}>Close suggestions</Text>
-                  </Pressable>
-                </View>
-              ) : null}
 
-              {/* Destination & Tour Package Suggestions */}
-              {activeField === "drop" ? (
-                <View style={s.suggestWrap}>
-                  {destMatches.length === 0 ? (
-                    <Text style={s.suggestEmpty}>No fixed package found. Tap Book a Ride to request a custom trip.</Text>
-                  ) : (
-                    destMatches.map((m) => (
+                  <View style={[s.inputBox, activeField === "drop" && s.inputBoxActive]}>
+                    <Ionicons name="location" size={18} color={colors.gold} />
+                    <View style={s.inputTextWrap}>
+                      <Text style={s.inputLabel}>Destination / Tour</Text>
+                      <TextInput
+                        value={dropText}
+                        onFocus={() => setActiveField("drop")}
+                        onChangeText={(val) => {
+                          setDropText(val);
+                          setSelectedDeal(null);
+                          setActiveField("drop");
+                        }}
+                        placeholder={t("where_to")}
+                        placeholderTextColor={colors.deepNavy}
+                        style={s.inputValue}
+                        returnKeyType="done"
+                        onSubmitEditing={handleBookNow}
+                      />
+                    </View>
+                    {dropText ? (
                       <Pressable
-                        key={m.id}
+                        accessibilityLabel="Clear destination"
+                        onPress={() => {
+                          setDropText("");
+                          setSelectedDeal(null);
+                        }}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="close-circle" size={16} color="#94A3B8" />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </View>
+
+                {/* Pickup Autocomplete & Current Location */}
+                {activeField === "pickup" ? (
+                  <View style={s.suggestWrap}>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={locBusy}
+                      onPress={useCurrentLocation}
+                      style={[s.suggestRow, s.suggestTopRow]}
+                    >
+                      <View style={s.suggestIcon}><Ionicons name={locBusy ? "hourglass-outline" : "locate"} size={15} color={colors.royalBlue} /></View>
+                      <Text style={s.suggestGpsText}>{locBusy ? "Detecting location…" : "Use my current location"}</Text>
+                    </Pressable>
+                    {locError ? <Text style={s.locError}>{locError}</Text> : null}
+                    {pickupSuggestions.map((p) => (
+                      <Pressable
+                        key={`${p.primary}-${p.fullLabel}`}
                         accessibilityRole="button"
                         onPress={() => {
-                          setDropText(m.title);
-                          setSelectedDeal(m.deal);
+                          setPickupText(p.fullLabel);
                           setActiveField(null);
                         }}
                         style={s.suggestRow}
                       >
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <View style={s.suggestTitleRow}>
-                            <Text style={s.suggestTitle} numberOfLines={1}>{m.title}</Text>
-                            <View style={[s.suggestBadge, { backgroundColor: m.badgeBg }]}>
-                              <Text style={[s.suggestBadgeText, { color: m.badgeColor }]}>{m.badge}</Text>
-                            </View>
-                          </View>
-                          <Text style={s.suggestSub} numberOfLines={1}>{m.subtitle}</Text>
+                        <Ionicons name="location-outline" size={16} color={colors.textMuted} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.suggestTitle} numberOfLines={1}>{p.primary}</Text>
+                          {p.secondary ? <Text style={s.suggestSub} numberOfLines={1}>{p.secondary}</Text> : null}
                         </View>
-                        {m.fare !== null ? (
-                          <View style={s.suggestPricePill}>
-                            <Text style={s.suggestPrice}>{formatCurrency(m.fare)}</Text>
-                          </View>
-                        ) : (
-                          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-                        )}
                       </Pressable>
-                    ))
-                  )}
-                  <Pressable onPress={() => setActiveField(null)} style={s.suggestClose}>
-                    <Text style={s.suggestCloseText}>Close suggestions</Text>
-                  </Pressable>
-                </View>
-              ) : null}
-
-              {/* Travel Date + Fixed Amount Strip when a tour/route is chosen */}
-              {selectedDeal || typedFixedQuote ? (
-                <View style={s.quoteStrip}>
-                  <View style={s.quoteTop}>
-                    <View style={s.quoteTag}>
-                      <Text style={s.quoteTagText}>{activeSummaryBadge}</Text>
-                    </View>
-                    <Text style={s.quoteTitle} numberOfLines={1}>{activeSummaryTitle}</Text>
-                    <Pressable
-                      accessibilityLabel="Clear selected package"
-                      onPress={() => {
-                        setSelectedDeal(null);
-                        setDropText("");
-                      }}
-                      hitSlop={8}
-                    >
-                      <Ionicons name="close" size={16} color={colors.textMuted} />
+                    ))}
+                    <Pressable onPress={() => setActiveField(null)} style={s.suggestClose}>
+                      <Text style={s.suggestCloseText}>Close suggestions</Text>
                     </Pressable>
                   </View>
+                ) : null}
 
-                  <View style={s.quoteBottom}>
-                    {Platform.OS === "ios" ? (
-                      <View style={s.datePill}>
-                        <Ionicons name="calendar-outline" size={15} color={colors.royalBlue} />
-                        <DateTimePicker
-                          value={travelDate}
-                          mode="date"
-                          display="compact"
-                          themeVariant="light"
-                          minimumDate={new Date()}
-                          onChange={(_, d) => d && setTravelDate(d)}
-                        />
-                      </View>
+                {/* Destination & Tour Package Suggestions */}
+                {activeField === "drop" ? (
+                  <View style={s.suggestWrap}>
+                    {destMatches.length === 0 ? (
+                      <Text style={s.suggestEmpty}>No fixed package found. Tap Book a Ride to request a custom trip.</Text>
                     ) : (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Select travel date"
-                        onPress={() => setShowDatePicker(true)}
-                        style={s.datePill}
-                      >
-                        <Ionicons name="calendar-outline" size={15} color={colors.royalBlue} />
-                        <Text style={s.dateText}>
-                          {travelDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-                        </Text>
-                      </Pressable>
+                      destMatches.map((m) => (
+                        <Pressable
+                          key={m.id}
+                          accessibilityRole="button"
+                          onPress={() => {
+                            setDropText(m.title);
+                            setSelectedDeal(m.deal);
+                            setActiveField(null);
+                          }}
+                          style={s.suggestRow}
+                        >
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <View style={s.suggestTitleRow}>
+                              <Text style={s.suggestTitle} numberOfLines={1}>{m.title}</Text>
+                              <View style={[s.suggestBadge, { backgroundColor: m.badgeBg }]}>
+                                <Text style={[s.suggestBadgeText, { color: m.badgeColor }]}>{m.badge}</Text>
+                              </View>
+                            </View>
+                            <Text style={s.suggestSub} numberOfLines={1}>{m.subtitle}</Text>
+                          </View>
+                          {m.fare !== null ? (
+                            <View style={s.suggestPricePill}>
+                              <Text style={s.suggestPrice}>{formatCurrency(m.fare)}</Text>
+                            </View>
+                          ) : (
+                            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                          )}
+                        </Pressable>
+                      ))
                     )}
-
-                    {activeFare !== null ? (
-                      <View style={s.fixedFareBox}>
-                        <Text style={s.fixedFareLabel}>Fixed fare</Text>
-                        <Text style={s.fixedFareVal}>{formatCurrency(activeFare)}</Text>
-                      </View>
-                    ) : (
-                      <View style={s.fixedFareBox}>
-                        <Text style={s.fixedFareLabel}>Fare</Text>
-                        <Text style={s.onCallVal}>On call</Text>
-                      </View>
-                    )}
+                    <Pressable onPress={() => setActiveField(null)} style={s.suggestClose}>
+                      <Text style={s.suggestCloseText}>Close suggestions</Text>
+                    </Pressable>
                   </View>
+                ) : null}
 
-                  {showDatePicker && Platform.OS !== "ios" ? (
-                    <DateTimePicker
-                      value={travelDate}
-                      mode="date"
-                      minimumDate={new Date()}
-                      onChange={(e, d) => {
-                        setShowDatePicker(false);
-                        if (e.type === "set" && d) setTravelDate(d);
-                      }}
-                    />
-                  ) : null}
-                </View>
-              ) : null}
+                {/* Travel Date + Fixed Amount Strip when a tour/route is chosen */}
+                {selectedDeal || typedFixedQuote ? (
+                  <View style={s.quoteStrip}>
+                    <View style={s.quoteTop}>
+                      <View style={s.quoteTag}>
+                        <Text style={s.quoteTagText}>{activeSummaryBadge}</Text>
+                      </View>
+                      <Text style={s.quoteTitle} numberOfLines={1}>{activeSummaryTitle}</Text>
+                      <Pressable
+                        accessibilityLabel="Clear selected package"
+                        onPress={() => {
+                          setSelectedDeal(null);
+                          setDropText("");
+                        }}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="close" size={16} color={colors.textMuted} />
+                      </Pressable>
+                    </View>
 
-              {/* Action CTA Row (shows Payment button whenever a fixed amount is matched) */}
-              {activeFare !== null ? (
-                <View style={s.ctaRow}>
+                    <View style={s.quoteBottom}>
+                      {Platform.OS === "ios" ? (
+                        <View style={s.datePill}>
+                          <Ionicons name="calendar-outline" size={15} color={colors.royalBlue} />
+                          <DateTimePicker
+                            value={travelDate}
+                            mode="date"
+                            display="compact"
+                            themeVariant="light"
+                            minimumDate={new Date()}
+                            onChange={(_, d) => d && setTravelDate(d)}
+                          />
+                        </View>
+                      ) : (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Select travel date"
+                          onPress={() => setShowDatePicker(true)}
+                          style={s.datePill}
+                        >
+                          <Ionicons name="calendar-outline" size={15} color={colors.royalBlue} />
+                          <Text style={s.dateText}>
+                            {travelDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                          </Text>
+                        </Pressable>
+                      )}
+
+                      {activeFare !== null ? (
+                        <View style={s.fixedFareBox}>
+                          <Text style={s.fixedFareLabel}>Fixed fare</Text>
+                          <Text style={s.fixedFareVal}>{formatCurrency(activeFare)}</Text>
+                        </View>
+                      ) : (
+                        <View style={s.fixedFareBox}>
+                          <Text style={s.fixedFareLabel}>Fare</Text>
+                          <Text style={s.onCallVal}>On call</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {showDatePicker && Platform.OS !== "ios" ? (
+                      <DateTimePicker
+                        value={travelDate}
+                        mode="date"
+                        minimumDate={new Date()}
+                        onChange={(e, d) => {
+                          setShowDatePicker(false);
+                          if (e.type === "set" && d) setTravelDate(d);
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {/* Action CTA Row (shows Payment button whenever a fixed amount is matched) */}
+                {activeFare !== null ? (
+                  <View style={s.ctaRow}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t("book_ride")}
+                      onPress={() => openBooking(false)}
+                      style={({ pressed }) => [s.ctaBtn, { flex: 1, overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+                    >
+                      <ShimmerOverlay />
+                      <Ionicons name="car-sport" size={17} color={colors.deepNavy} />
+                      <Text style={s.ctaText}>Book Ride</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Pay ${formatCurrency(activeFare)}`}
+                      onPress={() => openBooking(true)}
+                      style={({ pressed }) => [s.payBtn, { flex: 1.15, overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+                    >
+                      <ShimmerOverlay interval={3800} />
+                      <Ionicons name="card-outline" size={17} color="#FFFFFF" />
+                      <Text style={s.payBtnText}>Pay {formatCurrency(activeFare)}</Text>
+                    </Pressable>
+                  </View>
+                ) : (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t("book_ride")}
-                    onPress={() => openBooking(false)}
-                    style={({ pressed }) => [s.ctaBtn, { flex: 1, overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+                    onPress={handleBookNow}
+                    style={({ pressed }) => [s.ctaBtn, { overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
                   >
                     <ShimmerOverlay />
-                    <Ionicons name="car-sport" size={17} color={colors.deepNavy} />
-                    <Text style={s.ctaText}>Book Ride</Text>
+                    <Ionicons name="car-sport" size={19} color={colors.deepNavy} />
+                    <Text style={s.ctaText}>{t("book_ride")}</Text>
+                    <Ionicons name="arrow-forward" size={18} color={colors.deepNavy} />
                   </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Pay ${formatCurrency(activeFare)}`}
-                    onPress={() => openBooking(true)}
-                    style={({ pressed }) => [s.payBtn, { flex: 1.15, overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
-                  >
-                    <ShimmerOverlay interval={3800} />
-                    <Ionicons name="card-outline" size={17} color="#FFFFFF" />
-                    <Text style={s.payBtnText}>Pay {formatCurrency(activeFare)}</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("book_ride")}
-                  onPress={handleBookNow}
-                  style={({ pressed }) => [s.ctaBtn, { overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
-                >
-                  <ShimmerOverlay />
-                  <Ionicons name="car-sport" size={19} color={colors.deepNavy} />
-                  <Text style={s.ctaText}>{t("book_ride")}</Text>
-                  <Ionicons name="arrow-forward" size={18} color={colors.deepNavy} />
-                </Pressable>
-              )}
-            </View>
+                )}
+              </View>
             </FadeInView>
           </View>
 
           {/* ---------- 3 Trust Badges Bar ---------- */}
           <FadeInView delay={170} distance={10}>
-          <View style={s.trustBar}>
-            <View style={s.trustItem}>
-              <Ionicons name="shield-checkmark" size={15} color={colors.success} />
-              <Text style={s.trustText}>{t("reliable_service")}</Text>
+            <View style={s.trustBar}>
+              <View style={s.trustItem}>
+                <Ionicons name="shield-checkmark" size={15} color={colors.success} />
+                <Text style={s.trustText}>{t("reliable_service")}</Text>
+              </View>
+              <View style={s.trustDivider} />
+              <View style={s.trustItem}>
+                <Ionicons name="flash" size={15} color={colors.gold} />
+                <Text style={s.trustText}>Book in 30 Seconds</Text>
+              </View>
+              <View style={s.trustDivider} />
+              <View style={s.trustItem}>
+                <RadarPulse color={colors.success} size={10} />
+                <Text style={s.trustText}>24/7 Support</Text>
+              </View>
             </View>
-            <View style={s.trustDivider} />
-            <View style={s.trustItem}>
-              <Ionicons name="flash" size={15} color={colors.gold} />
-              <Text style={s.trustText}>Book in 30 Seconds</Text>
-            </View>
-            <View style={s.trustDivider} />
-            <View style={s.trustItem}>
-              <RadarPulse color={colors.success} size={10} />
-              <Text style={s.trustText}>24/7 Support</Text>
-            </View>
-          </View>
           </FadeInView>
 
           {/* ---------- 4 Quick Service Tiles ---------- */}
@@ -918,10 +937,10 @@ export default function Home() {
                 ? cheapest.vehicle.slug === "swift-dzire"
                   ? "sedan"
                   : cheapest.vehicle.slug === "ertiga"
-                  ? "suv"
-                  : cheapest.vehicle.slug === "innova-crysta"
-                  ? "innova_crysta"
-                  : "tempo_traveller"
+                    ? "suv"
+                    : cheapest.vehicle.slug === "innova-crysta"
+                      ? "innova_crysta"
+                      : "tempo_traveller"
                 : "";
               const book = () =>
                 router.push(

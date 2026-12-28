@@ -20,12 +20,12 @@ const en = {
   lbl_pickup_address: "Pickup address", ph_pickup_area: "Search your pickup area", lbl_package: "Package",
   lbl_pickup: "Pickup", ph_pickup: "Search pickup location", lbl_drop: "Drop", ph_drop: "Where are you going?",
   one_way: "One Way", round_trip: "Round Trip", from_airport: "From airport", to_airport: "To airport",
-  lbl_drop_loc: "Drop location", lbl_pickup_loc: "Pickup location", ph_airport_loc: "Search hotel, area or address",
-  choose_package: "Choose a package", covers: "Covers", lbl_date: "Date", lbl_time: "Time", choose_car: "Choose your car",
+  lbl_drop_loc: "Drop location", lbl_pickup_loc: "Pickup location", lbl_last_drop: "Last drop", ph_last_drop: "Search drop location", ph_airport_loc: "Search hotel, area or address",
+  choose_package: "Choose a package", covers: "Covers", lbl_date: "Date", lbl_time: "Time", lbl_pickup_time: "Pickup time", choose_car: "Choose your car",
   on_call: "On call", lbl_name: "Your name", ph_name: "Full name", lbl_mobile: "Mobile number", ph_mobile: "10-digit mobile number",
   lbl_email: "Email (optional)", fare_fixed: "Fixed fare", fare_label: "Fare", fare_on_call: "Confirmed on call / WhatsApp",
   pay_now: "Pay Now", send_enquiry: "Send Enquiry", quick_whatsapp: "Quick WhatsApp",
-  v_pickup_addr: "Please enter your pickup address.", v_pickup_drop: "Please enter pickup and drop locations.",
+  v_pickup_addr: "Please enter your pickup address.", v_pickup_drop: "Please enter pickup and drop locations.", v_choose_package: "Please choose a tour package.",
   v_airport_drop: "Please enter where we should drop you.", v_airport_pickup: "Please enter your pickup location.",
   v_name: "Please enter your name.", v_mobile: "Please enter a valid 10-digit mobile number.", v_email: "Please enter a valid email address.",
   enq_sent: "Enquiry sent", enq_no: "Enquiry no.", enq_contact: "Our team will contact you shortly to confirm your booking.",
@@ -122,12 +122,12 @@ const te: Record<Key, string> = {
   lbl_pickup_address: "పికప్ చిరునామా", ph_pickup_area: "మీ పికప్ ప్రాంతం వెతకండి", lbl_package: "ప్యాకేజీ",
   lbl_pickup: "పికప్", ph_pickup: "పికప్ ప్రదేశం వెతకండి", lbl_drop: "డ్రాప్", ph_drop: "ఎక్కడికి వెళ్తున్నారు?",
   one_way: "వన్ వే", round_trip: "రౌండ్ ట్రిప్", from_airport: "ఎయిర్‌పోర్ట్ నుండి", to_airport: "ఎయిర్‌పోర్ట్‌కు",
-  lbl_drop_loc: "డ్రాప్ ప్రదేశం", lbl_pickup_loc: "పికప్ ప్రదేశం", ph_airport_loc: "హోటల్, ప్రాంతం లేదా చిరునామా వెతకండి",
-  choose_package: "ప్యాకేజీ ఎంచుకోండి", covers: "కవర్ అయ్యేవి", lbl_date: "తేదీ", lbl_time: "సమయం", choose_car: "మీ కారు ఎంచుకోండి",
+  lbl_drop_loc: "డ్రాప్ ప్రదేశం", lbl_pickup_loc: "పికప్ ప్రదేశం", lbl_last_drop: "చివరి డ్రాప్", ph_last_drop: "డ్రాప్ ప్రదేశం వెతకండి", ph_airport_loc: "హోటల్, ప్రాంతం లేదా చిరునామా వెతకండి",
+  choose_package: "ప్యాకేజీ ఎంచుకోండి", covers: "కవర్ అయ్యేవి", lbl_date: "తేదీ", lbl_time: "సమయం", lbl_pickup_time: "పికప్ సమయం", choose_car: "మీ కారు ఎంచుకోండి",
   on_call: "కాల్‌లో", lbl_name: "మీ పేరు", ph_name: "పూర్తి పేరు", lbl_mobile: "మొబైల్ నంబర్", ph_mobile: "10 అంకెల మొబైల్ నంబర్",
   lbl_email: "ఈమెయిల్ (ఐచ్ఛికం)", fare_fixed: "ఫిక్స్‌డ్ ఫేర్", fare_label: "ఫేర్", fare_on_call: "కాల్ / వాట్సాప్‌లో నిర్ధారిస్తాం",
   pay_now: "ఇప్పుడే చెల్లించండి", send_enquiry: "ఎంక్వైరీ పంపండి", quick_whatsapp: "త్వరగా వాట్సాప్",
-  v_pickup_addr: "దయచేసి మీ పికప్ చిరునామా నమోదు చేయండి.", v_pickup_drop: "దయచేసి పికప్, డ్రాప్ ప్రదేశాలు నమోదు చేయండి.",
+  v_pickup_addr: "దయచేసి మీ పికప్ చిరునామా నమోదు చేయండి.", v_pickup_drop: "దయచేసి పికప్, డ్రాప్ ప్రదేశాలు నమోదు చేయండి.", v_choose_package: "దయచేసి టూర్ ప్యాకేజీ ఎంచుకోండి.",
   v_airport_drop: "దయచేసి మమ్మల్ని ఎక్కడ దింపాలో నమోదు చేయండి.", v_airport_pickup: "దయచేసి మీ పికప్ ప్రదేశం నమోదు చేయండి.",
   v_name: "దయచేసి మీ పేరు నమోదు చేయండి.", v_mobile: "దయచేసి సరైన 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి.", v_email: "దయచేసి సరైన ఈమెయిల్ చిరునామా ఇవ్వండి.",
   enq_sent: "ఎంక్వైరీ పంపబడింది", enq_no: "ఎంక్వైరీ నంబర్", enq_contact: "మా బృందం త్వరలో మిమ్మల్ని సంప్రదించి మీ బుకింగ్‌ను నిర్ధారిస్తుంది.",
@@ -265,11 +265,14 @@ const hi: Partial<Record<keyof typeof en, string>> = {
   to_airport: "एयरपोर्ट तक",
   lbl_drop_loc: "ड्रॉप स्थान",
   lbl_pickup_loc: "पिकअप स्थान",
+  lbl_last_drop: "अंतिम ड्रॉप",
+  ph_last_drop: "ड्रॉप स्थान खोजें",
   ph_airport_loc: "होटल, क्षेत्र या पता खोजें",
   choose_package: "पैकेज चुनें",
   covers: "शामिल है",
   lbl_date: "तारीख",
   lbl_time: "समय",
+  lbl_pickup_time: "पिकअप समय",
   choose_car: "अपनी कार चुनें",
   on_call: "कॉल पर",
   lbl_name: "आपका नाम",
@@ -285,6 +288,7 @@ const hi: Partial<Record<keyof typeof en, string>> = {
   quick_whatsapp: "व्हाट्सऐप करें",
   v_pickup_addr: "कृपया पिकअप का पता दर्ज करें।",
   v_pickup_drop: "कृपया पिकअप और ड्रॉप स्थान दर्ज करें।",
+  v_choose_package: "कृपया एक टूर पैकेज चुनें।",
   v_airport_drop: "कृपया ड्रॉप स्थान दर्ज करें।",
   v_airport_pickup: "कृपया पिकअप स्थान दर्ज करें।",
   v_name: "कृपया अपना नाम दर्ज करें।",
@@ -440,7 +444,7 @@ const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, te, hi };
 const STORE = "bsh_lang_v1";
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: Key) => string };
-const LangContext = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => en[k] });
+const LangContext = createContext<Ctx>({ lang: "en", setLang: () => { }, t: (k) => en[k] });
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
@@ -449,14 +453,14 @@ export function LangProvider({ children }: { children: ReactNode }) {
     let active = true;
     AsyncStorage.getItem(STORE).then((v) => {
       if (active && (v === "en" || v === "te" || v === "hi")) setLangState(v);
-    }).catch(() => {}).finally(() => { if (active) setReady(true); });
+    }).catch(() => { }).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);
   const value = useMemo<Ctx>(() => ({
     lang,
     setLang: (l) => {
       setLangState(l);
-      AsyncStorage.setItem(STORE, l).catch(() => {});
+      AsyncStorage.setItem(STORE, l).catch(() => { });
     },
     t: (k) => DICT[lang][k] ?? en[k],
   }), [lang]);

@@ -57,10 +57,12 @@ export default function Book() {
         ...(initialTourId ? { tourId: initialTourId } : {}),
         ...(initial === "outstation" && initialRound ? { round: true } : {}),
       };
-      if (validateTrip(checkDraft) === null) return target;
+      if (validateTrip(checkDraft) === null) return initial === "tour" && target === 3 ? 4 : target;
     }
+    if (initial === "tour" && initialTourId) return 2;
     return 1;
   });
+  const [tourSelected, setTourSelected] = useState(Boolean(initialTourId || params.rebook));
   const [busy, setBusy] = useState<"enquiry" | "pay" | null>(null);
   const [paymentChoice, setPaymentChoice] = useState<"advance" | "full">("full");
   const [error, setError] = useState<string | null>(null);
@@ -82,10 +84,11 @@ export default function Book() {
       const localPkg = LOCAL_PACKAGES.find((p) => p.label.toLowerCase() === localLabel.toLowerCase())?.id ?? LOCAL_PACKAGES[0].id;
       const tourId = TOUR_PACKAGES.find((p) => p.name.toLowerCase() === localLabel.toLowerCase())?.id ?? TOUR_PACKAGES[0].id;
       const from = String(values.from || values.pickup || "");
-      const to = String(values.to || "");
+      const to = String(values["last drop"] || values.to || "");
       const airportOrigin = from.toLowerCase().includes("airport");
       const pickup = kind === "airport" ? (airportOrigin ? to : from) : from;
-      setD((prev) => ({ ...prev, kind, pickup: kind === "outstation" ? pickup || "Visakhapatnam" : pickup, drop: kind === "outstation" ? to : "", carId, localPkg, tourId, round: String(values.trip || "").toLowerCase().includes("round"), fromAirport: airportOrigin, date: new Date(), name: prev.name, email: prev.email }));
+      setD((prev) => ({ ...prev, kind, pickup: kind === "outstation" ? pickup || "Visakhapatnam" : pickup, drop: kind === "airport" ? "" : to, carId, localPkg, tourId, round: String(values.trip || "").toLowerCase().includes("round"), fromAirport: airportOrigin, date: new Date(), name: prev.name, email: prev.email }));
+      if (kind === "tour") setTourSelected(true);
     }).catch(() => {});
     return () => { active = false; };
   }, [params.rebook]);
@@ -102,7 +105,11 @@ export default function Book() {
   const routeQuote = outstationPayQuote(d);
   const fare = fixedFare ?? routeQuote?.fare ?? null;
   const canPay = d.kind === "local" || d.kind === "tour" || Boolean(routeQuote);
-  const labels = [t("step_trip"), t("step_car"), t("step_confirm")];
+  const carStep = d.kind === "tour" ? 3 : 2;
+  const confirmStep = d.kind === "tour" ? 4 : 3;
+  const labels = d.kind === "tour"
+    ? [t("lbl_package"), t("step_trip"), t("step_car"), t("step_confirm")]
+    : [t("step_trip"), t("step_car"), t("step_confirm")];
 
   function carFare(id: Draft["carId"]) {
     if (d.kind === "local") return formatCurrency(LOCAL_FARES[id][d.localPkg]);
@@ -112,9 +119,15 @@ export default function Book() {
   }
 
   function next() {
-    if (step === 1) { const e = validateTrip(d); if (e) return setError(t(e)); }
+    if (d.kind === "tour") {
+      if (step === 1 && !tourSelected) return setError(t("v_choose_package"));
+      if (step === 2) { const e = validateTrip(d); if (e) return setError(t(e)); }
+    } else if (step === 1) {
+      const e = validateTrip(d);
+      if (e) return setError(t(e));
+    }
     setError(null);
-    setStep((s) => Math.min(3, s + 1));
+    setStep((s) => Math.min(confirmStep, s + 1));
   }
   function back() {
     setError(null);
@@ -155,7 +168,11 @@ export default function Book() {
       await WebBrowser.openBrowserAsync(res.redirectUrl);
       router.replace({ pathname: "/payment-result", params: { ref: res.payment.merchant_txn_id, number } });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Unable to start the payment. Please try again.");
+      if (e instanceof ApiError && e.status >= 500) {
+        setError("Payment server error. Please use Send Enquiry or Quick WhatsApp to book.");
+      } else {
+        setError(e instanceof ApiError ? e.message : "Unable to start the payment. Please try again.");
+      }
     } finally {
       setBusy(null);
     }
@@ -182,11 +199,12 @@ export default function Book() {
 
         {step === 1 && (
           <FadeInView key="step-1" duration={300} distance={10} style={s.form}>
-            <Segmented options={KINDS.map((k) => ({ value: k, label: t(`kind_${k}` as Key) }))} value={d.kind} onChange={(kind) => set({ kind, pickup: kind === "outstation" ? "Visakhapatnam" : "", drop: "" })} />
+            <Segmented options={KINDS.map((k) => ({ value: k, label: t(`kind_${k}` as Key) }))} value={d.kind} onChange={(kind) => { set({ kind, pickup: kind === "outstation" ? "Visakhapatnam" : "", drop: "" }); setTourSelected(false); }} />
 
             {d.kind === "local" && (
               <>
-                <LocationField label={t("lbl_pickup_address")} value={d.pickup} onChangeText={(pickup) => set({ pickup })} placeholder={t("ph_pickup_area")} popular={pickupList} limitToVizag />
+                <LocationField label={t("lbl_pickup_loc")} value={d.pickup} onChangeText={(pickup) => set({ pickup })} placeholder={t("ph_pickup_area")} popular={pickupList} limitToVizag />
+                <LocationField label={t("lbl_last_drop")} value={d.drop} onChangeText={(drop) => set({ drop })} placeholder={t("ph_last_drop")} popular={pickupList} limitToVizag />
                 <Label>{t("lbl_package")}</Label>
                 <Segmented options={LOCAL_PACKAGES.map((p) => ({ value: p.id, label: p.label.replace(" Hours", "hr").replace(" KM", "km") }))} value={d.localPkg} onChange={(localPkg) => set({ localPkg })} />
               </>
@@ -209,9 +227,9 @@ export default function Book() {
               <>
                 <Label>{t("choose_package")}</Label>
                 {TOUR_PACKAGES.map((x) => {
-                  const on = x.id === d.tourId;
+                  const on = tourSelected && x.id === d.tourId;
                   return (
-                    <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => set({ tourId: x.id })}>
+                    <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { set({ tourId: x.id }); setTourSelected(true); }}>
                       <GlassCard r={16} style={[{ padding: 14 }, on && { borderColor: colors.royalBlue, borderWidth: 1.5, backgroundColor: "#F2F7FF" }]}>
                         <Text style={s.tourName}>{x.name}</Text>
                         <Text style={s.tourSub}>{x.days}D / {x.nights}N · {x.description}</Text>
@@ -219,19 +237,43 @@ export default function Book() {
                     </Pressable>
                   );
                 })}
-                {tourPkg(d).highlights.length > 0 && <Text style={s.tourSub}>{t("covers")}: {tourPkg(d).highlights.slice(0, 5).join(", ")}…</Text>}
+                {tourSelected && tourPkg(d).highlights.length > 0 && (
+                  <Text style={s.tourSub}>{t("covers")}: {tourPkg(d).highlights.slice(0, 5).join(", ")}…</Text>
+                )}
               </>
             )}
 
+            {d.kind !== "tour" && (
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <DateTimeField label={t("lbl_date")} mode="date" value={d.date} minimumDate={new Date()} onChange={(date) => set({ date })} />
+                <DateTimeField label={t("lbl_time")} mode="time" value={d.time} onChange={(time) => set({ time })} />
+              </View>
+            )}
+          </FadeInView>
+        )}
+
+        {step === 2 && d.kind === "tour" && (
+          <FadeInView key="step-tour-trip" duration={300} distance={10} style={s.form}>
+            <GlassCard r={16} style={{ padding: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: "#F2F7FF", borderColor: colors.royalBlue, borderWidth: 1.2 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.tourName}>{tourPkg(d).name}</Text>
+                <Text style={s.tourSub}>{tourPkg(d).days}D / {tourPkg(d).nights}N · {tourPkg(d).description}</Text>
+              </View>
+              <Pressable accessibilityRole="button" onPress={() => { setError(null); setStep(1); }} hitSlop={8}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: colors.royalBlue }}>Change</Text>
+              </Pressable>
+            </GlassCard>
+            <LocationField label={t("lbl_pickup_loc")} value={d.pickup} onChangeText={(pickup) => set({ pickup })} placeholder={t("ph_pickup_area")} popular={pickupList} limitToVizag />
+            <LocationField label={t("lbl_last_drop")} value={d.drop} onChangeText={(drop) => set({ drop })} placeholder={t("ph_last_drop")} popular={pickupList} />
             <View style={{ flexDirection: "row", gap: 10 }}>
               <DateTimeField label={t("lbl_date")} mode="date" value={d.date} minimumDate={new Date()} onChange={(date) => set({ date })} />
-              {d.kind !== "tour" && <DateTimeField label={t("lbl_time")} mode="time" value={d.time} onChange={(time) => set({ time })} />}
+              <DateTimeField label={t("lbl_pickup_time")} mode="time" value={d.time} onChange={(time) => set({ time })} />
             </View>
           </FadeInView>
         )}
 
-        {step === 2 && (
-          <FadeInView key="step-2" duration={300} distance={10} style={s.form}>
+        {step === carStep && (
+          <FadeInView key="step-car" duration={300} distance={10} style={s.form}>
             <Label>{t("choose_car")}</Label>
             <View style={{ gap: 10 }}>
               {CAR_TYPES.map((c) => (
@@ -241,7 +283,7 @@ export default function Book() {
           </FadeInView>
         )}
 
-        {step === 3 && (
+        {step === confirmStep && (
           <FadeInView key="step-3" duration={300} distance={10} style={s.form}>
             <Label>{t("your_trip")}</Label>
             <GlassCard style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
@@ -323,8 +365,19 @@ export default function Book() {
         ) : (
           <>
             {step > 1 && <Button label={t("back")} variant="glass" onPress={back} style={{ flex: 1 }} />}
-            {step < 3 ? (
-              <Button label={step === 1 ? t("next_car") : t("next_confirm")} variant="gold" onPress={next} style={{ flex: 2 }} />
+            {step < confirmStep ? (
+              <Button
+                label={
+                  d.kind === "tour" && step === 1
+                    ? t("next")
+                    : step === carStep - 1
+                      ? t("next_car")
+                      : t("next_confirm")
+                }
+                variant="gold"
+                onPress={next}
+                style={{ flex: 2 }}
+              />
             ) : canPay ? (
               <>
                 <Button label={t("send_enquiry")} variant="glass" onPress={onEnquiry} disabled={busy !== null} style={{ flex: 1 }} />

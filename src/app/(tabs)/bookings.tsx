@@ -91,7 +91,7 @@ export default function Bookings() {
           {items.map((e, index) => {
             const rows = Array.isArray(e?.rows) ? e.rows : [];
             const route = rows
-              .filter((r) => ["Pickup", "From", "To", "Package"].includes(r?.label))
+              .filter((r) => ["Pickup", "Last drop", "From", "To", "Package"].includes(r?.label))
               .map((r) => r?.value)
               .filter(Boolean)
               .join(" → ");

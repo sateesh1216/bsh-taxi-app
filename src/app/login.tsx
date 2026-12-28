@@ -135,75 +135,75 @@ export default function Login() {
 
             {/* ---------- Floating White Auth Card ---------- */}
             <FadeInView delay={110} distance={16}>
-            <View style={s.authCard}>
-              {!forgotOrReset && (
-                <Segmented
-                  options={[{ value: "in", label: t("sign_in") }, { value: "up", label: t("create_account") }]}
-                  value={mode as "in" | "up"}
-                  onChange={(m) => go(m)}
-                />
-              )}
+              <View style={s.authCard}>
+                {!forgotOrReset && (
+                  <Segmented
+                    options={[{ value: "in", label: t("sign_in") }, { value: "up", label: t("create_account") }]}
+                    value={mode as "in" | "up"}
+                    onChange={(m) => go(m)}
+                  />
+                )}
 
-              {mode === "up" && (
-                <View style={s.fields}>
-                  <Field label={t("lbl_fullname")} value={name} onChangeText={setName} placeholder={t("ph_name")} />
-                  <Field label={t("lbl_mobile")} value={phone} onChangeText={setPhone} placeholder={t("ph_mobile")} keyboardType="phone-pad" autoCapitalize="none" />
-                  <Field label="Email" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
-                  <Field label={t("lbl_password")} value={password} onChangeText={setPassword} placeholder="••••••••" autoCapitalize="none" secure />
-                  <Field label={t("lbl_confirm_pw")} value={confirm} onChangeText={setConfirm} placeholder="••••••••" autoCapitalize="none" secure />
-                  <Text style={s.hint}>{t("pw_rules")}</Text>
-                </View>
-              )}
+                {mode === "up" && (
+                  <View style={s.fields}>
+                    <Field label={t("lbl_fullname")} value={name} onChangeText={setName} placeholder={t("ph_name")} />
+                    <Field label={t("lbl_mobile")} value={phone} onChangeText={setPhone} placeholder={t("ph_mobile")} keyboardType="phone-pad" autoCapitalize="none" />
+                    <Field label="Email" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
+                    <Field label={t("lbl_password")} value={password} onChangeText={setPassword} placeholder="••••••••" autoCapitalize="none" secure />
+                    <Field label={t("lbl_confirm_pw")} value={confirm} onChangeText={setConfirm} placeholder="••••••••" autoCapitalize="none" secure />
+                    <Text style={s.hint}>{t("pw_rules")}</Text>
+                  </View>
+                )}
 
-              {mode === "in" && (
-                <View style={s.fields}>
-                  <Field label={t("lbl_identifier")} value={identifier} onChangeText={setIdentifier} placeholder="name@example.com / 98XXXXXXXX" keyboardType="email-address" autoCapitalize="none" />
-                  <Field label={t("lbl_password")} value={password} onChangeText={setPassword} placeholder="••••••••" autoCapitalize="none" secure />
-                </View>
-              )}
+                {mode === "in" && (
+                  <View style={s.fields}>
+                    <Field label={t("lbl_identifier")} value={identifier} onChangeText={setIdentifier} placeholder="name@example.com / 98XXXXXXXX" keyboardType="email-address" autoCapitalize="none" />
+                    <Field label={t("lbl_password")} value={password} onChangeText={setPassword} placeholder="••••••••" autoCapitalize="none" secure />
+                  </View>
+                )}
 
-              {mode === "forgot" && (
-                <View style={s.fields}>
-                  <Field label="Email" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
-                </View>
-              )}
+                {mode === "forgot" && (
+                  <View style={s.fields}>
+                    <Field label="Email" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
+                  </View>
+                )}
 
-              {mode === "reset" && (
-                <View style={s.fields}>
-                  <Field label={t("lbl_reset_code")} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} placeholder="123456" keyboardType="number-pad" autoCapitalize="none" />
-                  <Field label={t("lbl_new_pw")} value={password} onChangeText={setPassword} placeholder="••••••••" autoCapitalize="none" secure />
-                  <Field label={t("lbl_confirm_pw")} value={confirm} onChangeText={setConfirm} placeholder="••••••••" autoCapitalize="none" secure />
-                  <Text style={s.hint}>{t("pw_rules")}</Text>
-                </View>
-              )}
+                {mode === "reset" && (
+                  <View style={s.fields}>
+                    <Field label={t("lbl_reset_code")} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} placeholder="123456" keyboardType="number-pad" autoCapitalize="none" />
+                    <Field label={t("lbl_new_pw")} value={password} onChangeText={setPassword} placeholder="••••••••" autoCapitalize="none" secure />
+                    <Field label={t("lbl_confirm_pw")} value={confirm} onChangeText={setConfirm} placeholder="••••••••" autoCapitalize="none" secure />
+                    <Text style={s.hint}>{t("pw_rules")}</Text>
+                  </View>
+                )}
 
-              {error ? (
-                <View style={s.errorBox}>
-                  <Ionicons name="alert-circle" size={17} color={colors.danger} />
-                  <Text accessibilityRole="alert" style={s.error}>{error}</Text>
-                </View>
-              ) : null}
+                {error ? (
+                  <View style={s.errorBox}>
+                    <Ionicons name="alert-circle" size={17} color={colors.danger} />
+                    <Text accessibilityRole="alert" style={s.error}>{error}</Text>
+                  </View>
+                ) : null}
 
-              {info ? (
-                <View style={s.infoBox}>
-                  <Ionicons name="checkmark-circle" size={17} color={colors.success} />
-                  <Text style={s.info}>{info}</Text>
-                </View>
-              ) : null}
+                {info ? (
+                  <View style={s.infoBox}>
+                    <Ionicons name="checkmark-circle" size={17} color={colors.success} />
+                    <Text style={s.info}>{info}</Text>
+                  </View>
+                ) : null}
 
-              {busy ? (
-                <ActivityIndicator color={colors.royalBlue} style={{ minHeight: 50 }} />
-              ) : (
-                <View style={{ gap: 10 }}>
-                  {mode === "in" && <Button label={t("sign_in")} variant="gold" onPress={signIn} />}
-                  {mode === "up" && <Button label={t("create_account")} variant="gold" onPress={signUp} />}
-                  {mode === "forgot" && <Button label={t("send_code")} variant="gold" onPress={sendCode} />}
-                  {mode === "reset" && <Button label={t("reset_pw")} variant="gold" onPress={resetPassword} />}
-                  {mode === "in" && <Button label={t("forgot_pw")} variant="outline" onPress={() => go("forgot")} />}
-                  {forgotOrReset && <Button label={t("back_to_signin")} variant="outline" onPress={() => go("in")} />}
-                </View>
-              )}
-            </View>
+                {busy ? (
+                  <ActivityIndicator color={colors.royalBlue} style={{ minHeight: 50 }} />
+                ) : (
+                  <View style={{ gap: 10 }}>
+                    {mode === "in" && <Button label={t("sign_in")} variant="gold" onPress={signIn} />}
+                    {mode === "up" && <Button label={t("create_account")} variant="gold" onPress={signUp} />}
+                    {mode === "forgot" && <Button label={t("send_code")} variant="gold" onPress={sendCode} />}
+                    {mode === "reset" && <Button label={t("reset_pw")} variant="gold" onPress={resetPassword} />}
+                    {mode === "in" && <Button label={t("forgot_pw")} variant="outline" onPress={() => go("forgot")} />}
+                    {forgotOrReset && <Button label={t("back_to_signin")} variant="outline" onPress={() => go("in")} />}
+                  </View>
+                )}
+              </View>
             </FadeInView>
           </View>
 

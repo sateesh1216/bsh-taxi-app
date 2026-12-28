@@ -72,16 +72,16 @@ export default function About() {
 
           {/* ---------- Floating Stats Card ---------- */}
           <FadeInView delay={110} distance={16}>
-          <View style={s.statsCard}>
-            <View style={s.statsGrid}>
-              {about.stats.map((x) => (
-                <View key={x.label} style={s.statCell}>
-                  <Text style={s.statValue}>{x.value}</Text>
-                  <Text style={s.statLabel}>{x.label}</Text>
-                </View>
-              ))}
+            <View style={s.statsCard}>
+              <View style={s.statsGrid}>
+                {about.stats.map((x) => (
+                  <View key={x.label} style={s.statCell}>
+                    <Text style={s.statValue}>{x.value}</Text>
+                    <Text style={s.statLabel}>{x.label}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
-          </View>
           </FadeInView>
         </View>
 

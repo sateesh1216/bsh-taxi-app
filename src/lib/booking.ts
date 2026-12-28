@@ -65,9 +65,13 @@ export function fareFor(d: Draft): number | null {
 }
 
 export function validateTrip(d: Draft): Key | null {
-  if (d.kind === "local" && d.pickup.trim().length < 3) return "v_pickup_addr";
+  if (d.kind === "local") {
+    if (d.pickup.trim().length < 3 && d.drop.trim().length >= 2) return "v_pickup_addr";
+    if (d.pickup.trim().length < 3 || d.drop.trim().length < 2) return "v_pickup_drop";
+  }
   if (d.kind === "outstation" && (d.pickup.trim().length < 2 || d.drop.trim().length < 2)) return "v_pickup_drop";
   if (d.kind === "airport" && d.pickup.trim().length < 2) return d.fromAirport ? "v_airport_drop" : "v_airport_pickup";
+  if (d.kind === "tour" && (d.pickup.trim().length < 2 || d.drop.trim().length < 2)) return "v_pickup_drop";
   return null;
 }
 
@@ -84,12 +88,11 @@ export const validate = (d: Draft): Key | null => validateTrip(d) ?? validateCon
 export function rows(d: Draft): { label: string; value: string }[] {
   const c = car(d);
   const r: { label: string; value: string }[] = [];
-  if (d.kind === "tour") r.push({ label: "Package", value: tourPkg(d).name });
-  if (d.kind === "local") { r.push({ label: "Pickup", value: d.pickup.trim() }, { label: "Package", value: localPkg(d).label }); }
+  if (d.kind === "tour") r.push({ label: "Package", value: tourPkg(d).name }, { label: "Pickup", value: d.pickup.trim() }, { label: "Last drop", value: d.drop.trim() });
+  if (d.kind === "local") { r.push({ label: "Pickup", value: d.pickup.trim() }, { label: "Last drop", value: d.drop.trim() }, { label: "Package", value: localPkg(d).label }); }
   if (d.kind === "outstation") r.push({ label: "From", value: d.pickup.trim() }, { label: "To", value: d.drop.trim() }, { label: "Trip", value: d.round ? "Round Trip" : "One Way" });
   if (d.kind === "airport") r.push({ label: "From", value: d.fromAirport ? AIRPORT : d.pickup.trim() }, { label: "To", value: d.fromAirport ? d.pickup.trim() : AIRPORT });
-  r.push({ label: "Date", value: toISODate(d.date) });
-  if (d.kind !== "tour") r.push({ label: "Time", value: toHHMM(d.time) });
+  r.push({ label: "Date", value: toISODate(d.date) }, { label: d.kind === "tour" ? "Pickup time" : "Time", value: toHHMM(d.time) });
   r.push({ label: "Car", value: c.name }, { label: "Name", value: d.name.trim() }, { label: "Mobile", value: cleanIndianMobile(d.mobile) ?? d.mobile });
   return r;
 }
@@ -100,7 +103,7 @@ export function buildPayload(d: Draft, account?: Account): BookingPayload {
   const who = account?.email ? ` App account: ${account.email}.` : "";
   const fare = fareFor(d);
   if (d.kind === "local") {
-    return { ...base, service_type: SERVICE_TYPE.local, pickup_location: d.pickup.trim(), drop_location: d.pickup.trim(), travel_date: toISODate(d.date), travel_time: toHHMM(d.time), notes: `Local package: ${localPkg(d).label}. Fare shown in app: ${formatCurrency(fare)}. Booked from app.${who}` };
+    return { ...base, service_type: SERVICE_TYPE.local, pickup_location: d.pickup.trim(), drop_location: d.drop.trim(), travel_date: toISODate(d.date), travel_time: toHHMM(d.time), notes: `Local package: ${localPkg(d).label}. Fare shown in app: ${formatCurrency(fare)}. Booked from app.${who}` };
   }
   if (d.kind === "outstation") {
     return { ...base, service_type: SERVICE_TYPE.outstation, pickup_location: d.pickup.trim(), drop_location: d.drop.trim(), travel_date: toISODate(d.date), travel_time: toHHMM(d.time), notes: `${d.round ? "Round Trip" : "One Way"}. Fare to be confirmed on call. Booked from app.${who}` };
@@ -109,7 +112,7 @@ export function buildPayload(d: Draft, account?: Account): BookingPayload {
     return { ...base, service_type: SERVICE_TYPE.airport, pickup_location: d.fromAirport ? AIRPORT : d.pickup.trim(), drop_location: d.fromAirport ? d.pickup.trim() : AIRPORT, travel_date: toISODate(d.date), travel_time: toHHMM(d.time), notes: `${d.fromAirport ? "Airport to City" : "City to Airport"}. Fare to be confirmed on call. Booked from app.${who}` };
   }
   const t = tourPkg(d);
-  return { ...base, service_type: SERVICE_TYPE.tour, tour_package_type: t.name, travel_date: toISODate(d.date), notes: `Tour: ${t.name} (${t.days}D/${t.nights}N). Fare shown in app: ${formatCurrency(fare)}. Booked from app.${who}` };
+  return { ...base, service_type: SERVICE_TYPE.tour, tour_package_type: t.name, pickup_location: d.pickup.trim(), drop_location: d.drop.trim(), travel_date: toISODate(d.date), travel_time: toHHMM(d.time), notes: `Tour: ${t.name} (${t.days}D/${t.nights}N). Fare shown in app: ${formatCurrency(fare)}. Booked from app.${who}` };
 }
 
 
