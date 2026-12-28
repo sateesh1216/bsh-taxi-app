@@ -3,9 +3,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LinearGradient } from "expo-linear-gradient";
 import { Screen } from "../components/Screen";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/Button";
+import { FadeInView } from "../components/Motion";
 import { BottomBar, Stepper } from "../components/Flow";
 import { Rows } from "../components/Rows";
 import { CarCard, DateTimeField, Field, Label, Segmented } from "../components/Form";
@@ -27,11 +29,38 @@ const TITLES: Record<ServiceKind, string> = { local: "Local Taxi", outstation: "
 export default function Book() {
   const { t } = useT();
   const { user } = useAuth();
-  const params = useLocalSearchParams<{ type?: string; drop?: string; pickup?: string; car?: string; rebook?: string }>();
+  const params = useLocalSearchParams<{ type?: string; drop?: string; pickup?: string; car?: string; tourId?: string; round?: string; date?: string; step?: string; rebook?: string }>();
   const initial = KINDS.find((k) => k === params.type) ?? "local";
   const initialCarId = params.car ? CAR_TYPES.find((c) => c.id === params.car || c.name.toLowerCase().includes(String(params.car).toLowerCase()))?.id : undefined;
-  const [d, setD] = useState<Draft>(() => { const x = newDraft(initial, params.drop ?? ""); return { ...x, ...(params.pickup ? { pickup: params.pickup } : {}), ...(initialCarId ? { carId: initialCarId } : {}) }; });
-  const [step, setStep] = useState(1);
+  const initialTourId = params.tourId ? TOUR_PACKAGES.find((p) => p.id === params.tourId)?.id : undefined;
+  const initialRound = params.round === "1" || params.round === "true";
+  const parsedDate = params.date ? new Date(String(params.date)) : null;
+  const initialDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : undefined;
+  const [d, setD] = useState<Draft>(() => {
+    const x = newDraft(initial, params.drop ?? "");
+    return {
+      ...x,
+      ...(params.pickup ? { pickup: params.pickup } : {}),
+      ...(initialCarId ? { carId: initialCarId } : {}),
+      ...(initialTourId ? { tourId: initialTourId } : {}),
+      ...(initial === "outstation" && initialRound ? { round: true } : {}),
+      ...(initialDate ? { date: initialDate } : {}),
+    };
+  });
+  const [step, setStep] = useState(() => {
+    const target = Number(params.step);
+    if (target === 2 || target === 3) {
+      const checkDraft: Draft = {
+        ...newDraft(initial, params.drop ?? ""),
+        ...(params.pickup ? { pickup: params.pickup } : {}),
+        ...(initialCarId ? { carId: initialCarId } : {}),
+        ...(initialTourId ? { tourId: initialTourId } : {}),
+        ...(initial === "outstation" && initialRound ? { round: true } : {}),
+      };
+      if (validateTrip(checkDraft) === null) return target;
+    }
+    return 1;
+  });
   const [busy, setBusy] = useState<"enquiry" | "pay" | null>(null);
   const [paymentChoice, setPaymentChoice] = useState<"advance" | "full">("advance");
   const [error, setError] = useState<string | null>(null);
@@ -137,14 +166,22 @@ export default function Book() {
   return (
     <View style={{ flex: 1 }}>
       <Screen bottomPad={130} scrollKey={step}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("back")} onPress={back} style={s.back}>
-          <Ionicons name="chevron-back" size={22} color={colors.white} />
-        </Pressable>
-        <Text style={s.h1}>{t(`title_${d.kind}` as Key)}</Text>
-        <Stepper step={step} labels={labels} />
+        <LinearGradient colors={[colors.deepNavy, "#0B3A75"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
+          <View pointerEvents="none" style={s.heroGlow} />
+          <View style={s.heroTop}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("back")} onPress={back} style={s.back}>
+              <Ionicons name="chevron-back" size={21} color="#FFFFFF" />
+            </Pressable>
+            <View style={s.eyebrowPill}>
+              <Text style={s.eyebrow}>{t("book_eyebrow")}</Text>
+            </View>
+          </View>
+          <Text style={s.h1}>{t(`title_${d.kind}` as Key)}</Text>
+          <Stepper step={step} labels={labels} dark />
+        </LinearGradient>
 
         {step === 1 && (
-          <View style={s.form}>
+          <FadeInView key="step-1" duration={300} distance={10} style={s.form}>
             <Segmented options={KINDS.map((k) => ({ value: k, label: t(`kind_${k}` as Key) }))} value={d.kind} onChange={(kind) => set({ kind, pickup: kind === "outstation" ? "Visakhapatnam" : "", drop: "" })} />
 
             {d.kind === "local" && (
@@ -175,7 +212,7 @@ export default function Book() {
                   const on = x.id === d.tourId;
                   return (
                     <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => set({ tourId: x.id })}>
-                      <GlassCard r={16} strong={on} style={[{ padding: 14 }, on && { borderColor: colors.amber, borderWidth: 1.5 }]}>
+                      <GlassCard r={16} style={[{ padding: 14 }, on && { borderColor: colors.royalBlue, borderWidth: 1.5, backgroundColor: "#F2F7FF" }]}>
                         <Text style={s.tourName}>{x.name}</Text>
                         <Text style={s.tourSub}>{x.days}D / {x.nights}N · {x.description}</Text>
                       </GlassCard>
@@ -190,27 +227,27 @@ export default function Book() {
               <DateTimeField label={t("lbl_date")} mode="date" value={d.date} minimumDate={new Date()} onChange={(date) => set({ date })} />
               {d.kind !== "tour" && <DateTimeField label={t("lbl_time")} mode="time" value={d.time} onChange={(time) => set({ time })} />}
             </View>
-          </View>
+          </FadeInView>
         )}
 
         {step === 2 && (
-          <View style={s.form}>
+          <FadeInView key="step-2" duration={300} distance={10} style={s.form}>
             <Label>{t("choose_car")}</Label>
             <View style={{ gap: 10 }}>
               {CAR_TYPES.map((c) => (
                 <CarCard key={c.id} name={c.name} subtitle={c.subtitle} seats={c.seats} image={c.image} fare={carFare(c.id)} selected={c.id === d.carId} onPress={() => set({ carId: c.id })} />
               ))}
             </View>
-          </View>
+          </FadeInView>
         )}
 
         {step === 3 && (
-          <View style={s.form}>
+          <FadeInView key="step-3" duration={300} distance={10} style={s.form}>
             <Label>{t("your_trip")}</Label>
             <GlassCard style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
               <Rows rows={[...tripRows, { label: "Car", value: CAR_TYPES.find((c) => c.id === d.carId)?.name ?? "" }]} />
             </GlassCard>
-            <GlassCard strong style={s.fare}>
+            <GlassCard style={s.fare}>
               <Text style={s.fareLabel}>{fare !== null ? t("fare_fixed") : t("fare_label")}</Text>
               <Text style={s.fareValue}>{fare !== null ? formatCurrency(fare) : t("fare_on_call")}</Text>
             </GlassCard>
@@ -273,21 +310,21 @@ export default function Book() {
               </Pressable>
             </View>
             <Text style={s.paymentNote}>{canPay ? "Fixed fare. Tolls, parking and waiting charges (if any) are extra." : "Our team confirms the fare on call before your trip."}</Text>
-            <Button label={t("quick_whatsapp")} variant="outline" onPress={() => { const e = validateTrip(d) ?? validateContact(d); e ? setError(t(e)) : whatsappSupport(whatsappMessage(d)); }} />
+            <Button label={t("quick_whatsapp")} variant="success" onPress={() => { const e = validateTrip(d) ?? validateContact(d); e ? setError(t(e)) : whatsappSupport(whatsappMessage(d)); }} />
             <Text style={s.terms}>{TERMS_AND_CONDITIONS.map((x, i) => `${i + 1}. ${x}`).join("\n")}</Text>
-          </View>
+          </FadeInView>
         )}
       </Screen>
 
       <BottomBar>
         {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
         {busy ? (
-          <ActivityIndicator color={colors.amber} style={{ flex: 1, minHeight: 52 }} />
+          <ActivityIndicator color={colors.royalBlue} style={{ flex: 1, minHeight: 50 }} />
         ) : (
           <>
             {step > 1 && <Button label={t("back")} variant="glass" onPress={back} style={{ flex: 1 }} />}
             {step < 3 ? (
-              <Button label={step === 1 ? t("next_car") : t("next_confirm")} onPress={next} style={{ flex: 2 }} />
+              <Button label={step === 1 ? t("next_car") : t("next_confirm")} variant="gold" onPress={next} style={{ flex: 2 }} />
             ) : canPay ? (
               <>
                 <Button label={t("send_enquiry")} variant="glass" onPress={onEnquiry} disabled={busy !== null} style={{ flex: 1 }} />
@@ -295,12 +332,13 @@ export default function Book() {
                   label={paymentChoice === "advance"
                     ? `Pay 25% Advance ${formatCurrency(Math.round((fare ?? 0) * 0.25))}`
                     : `Pay Full ${formatCurrency(fare)}`}
+                  variant="gold"
                   onPress={onPay}
                   style={{ flex: 1.35 }}
                 />
               </>
             ) : (
-              <Button label="Book Now" onPress={onEnquiry} style={{ flex: 2 }} />
+              <Button label="Book Now" variant="gold" onPress={onEnquiry} style={{ flex: 2 }} />
             )}
           </>
         )}
@@ -310,22 +348,36 @@ export default function Book() {
 }
 
 const s = StyleSheet.create({
-  back: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.glassBorder },
-  h1: { marginTop: 14, fontFamily: fonts.heading, fontSize: 30, color: colors.white },
+  hero: {
+    borderRadius: 22,
+    padding: 16,
+    overflow: "hidden",
+    shadowColor: colors.deepNavy,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+  heroGlow: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: "rgba(33,165,232,0.18)", right: -45, top: -45 },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  back: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.24)" },
+  eyebrowPill: { backgroundColor: "rgba(255,184,0,0.16)", borderWidth: 1, borderColor: "rgba(255,184,0,0.4)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  eyebrow: { fontFamily: fonts.bold, fontSize: 10, letterSpacing: 1.4, color: colors.gold },
+  h1: { marginTop: 12, fontFamily: fonts.heading, fontSize: 27, color: "#FFFFFF" },
   form: { marginTop: 18, gap: 14 },
-  tourName: { fontFamily: fonts.heading, fontSize: 16, color: colors.white },
+  tourName: { fontFamily: fonts.bold, fontSize: 16, color: colors.deepNavy },
   tourSub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.textMuted },
-  fare: { padding: 16, gap: 4 },
-  fareLabel: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted },
-  fareValue: { fontFamily: fonts.heading, fontSize: 24, color: colors.amber },
+  fare: { padding: 16, gap: 4, backgroundColor: "#EBF3FF", borderColor: "#C7DAFF" },
+  fareLabel: { fontFamily: fonts.bold, fontSize: 12, color: colors.royalBlue },
+  fareValue: { fontFamily: fonts.heading, fontSize: 24, color: colors.deepNavy },
   paymentOptions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   paymentOption: { flex: 1, padding: 12, gap: 7 },
-  payOption: { borderColor: colors.amber, borderWidth: 1 },
+  payOption: { borderColor: colors.royalBlue, borderWidth: 1.5, backgroundColor: "#F2F7FF" },
   paymentOptionHeading: { flexDirection: "row", alignItems: "center", gap: 6 },
-  paymentOptionTitle: { fontFamily: fonts.heading, fontSize: 13, color: colors.white },
+  paymentOptionTitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.deepNavy },
   paymentOptionText: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.textMuted },
-  paymentSelected: { fontFamily: fonts.heading, fontSize: 10, color: colors.amber, marginTop: 2 },
-  paymentNote: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.textMuted },
-  error: { position: "absolute", top: -34, left: 0, right: 0, textAlign: "center", fontFamily: fonts.semibold, fontSize: 13, color: colors.danger, backgroundColor: "rgba(6,15,36,0.92)", paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, overflow: "hidden" },
+  paymentSelected: { fontFamily: fonts.bold, fontSize: 10.5, color: colors.success, marginTop: 2 },
+  paymentNote: { fontFamily: fonts.body, fontSize: 11.5, lineHeight: 16, color: colors.textMuted },
+  error: { position: "absolute", top: -40, left: 0, right: 0, textAlign: "center", fontFamily: fonts.semibold, fontSize: 12.5, color: colors.danger, backgroundColor: "#FEF3F2", borderWidth: 1, borderColor: "#FECDCA", paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, overflow: "hidden" },
   terms: { fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.textMuted },
 });

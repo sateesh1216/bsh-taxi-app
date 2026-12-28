@@ -18,8 +18,8 @@ export default function Fleet() {
       <Header eyebrow="OUR FLEET" title="Clean, serviced cars" />
       <View style={s.chips}>
         {["All", ...fleetCategories].map((c) => (
-          <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: c === cat }} onPress={() => setCat(c)} style={[s.chip, c === cat && { backgroundColor: colors.amber, borderColor: colors.amber }]}>
-            <Text style={[s.chipText, c === cat && { color: colors.navy }]}>{c}</Text>
+          <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: c === cat }} onPress={() => setCat(c)} style={[s.chip, c === cat && { backgroundColor: colors.deepNavy, borderColor: colors.deepNavy }]}>
+            <Text style={[s.chipText, c === cat && { color: "#FFFFFF" }]}>{c}</Text>
           </Pressable>
         ))}
       </View>
@@ -33,11 +33,11 @@ export default function Fleet() {
               <View style={{ padding: 16, gap: 6 }}>
                 <View style={s.row}>
                   <Text style={s.name}>{v.name}</Text>
-                  <Text style={s.price}>₹{v.pricePerKm}/km</Text>
+                  <View style={s.pricePill}><Text style={s.price}>₹{v.pricePerKm}/km</Text></View>
                 </View>
                 <Text style={s.sub}>{v.category} · {v.seats} seats · {v.bags} bags{v.hasAC ? " · AC" : ""}</Text>
                 <Text style={s.desc}>{v.description}</Text>
-                <Button label="Book Now" variant="fleet" onPress={() => router.push("/book?type=local")} style={{ marginTop: 8 }} />
+                <Button label="Book Now" variant="gold" onPress={() => router.push("/book?type=local")} style={{ marginTop: 8 }} />
               </View>
             </GlassCard>
           );
@@ -53,8 +53,9 @@ const s = StyleSheet.create({
   chipText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.white },
   img: { width: "100%", height: 170, marginTop: 8 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  name: { fontFamily: fonts.heading, fontSize: 20, color: colors.white },
-  price: { fontFamily: fonts.heading, fontSize: 18, color: colors.amber },
+  name: { fontFamily: fonts.bold, fontSize: 19, color: colors.deepNavy },
+  pricePill: { backgroundColor: "#EBF3FF", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  price: { fontFamily: fonts.bold, fontSize: 14, color: colors.royalBlue },
   sub: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  desc: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.white },
+  desc: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted },
 });

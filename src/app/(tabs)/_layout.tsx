@@ -25,7 +25,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: colors.amber,
+        tabBarActiveTintColor: colors.royalBlue,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
           fontFamily: fonts.semibold,
@@ -53,7 +53,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: t("tab_home"), tabBarIcon: icon("home", "home-outline") }} />
       <Tabs.Screen name="bookings" options={{ title: t("tab_bookings"), tabBarIcon: icon("receipt", "receipt-outline") }} />
       <Tabs.Screen name="explore" options={{ title: t("tab_explore"), tabBarIcon: icon("compass", "compass-outline") }} />
-      <Tabs.Screen name="offers" options={{ title: "Offers", tabBarIcon: icon("pricetag", "pricetag-outline") }} />
+      <Tabs.Screen name="offers" options={{ title: t("tab_offers"), tabBarIcon: icon("pricetag", "pricetag-outline") }} />
       <Tabs.Screen name="profile" options={{ title: t("tab_profile"), tabBarIcon: icon("person", "person-outline") }} />
     </Tabs>
   );

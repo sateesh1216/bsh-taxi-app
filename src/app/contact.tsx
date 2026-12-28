@@ -13,8 +13,8 @@ export default function Contact() {
     <Screen bottomPad={40}>
       <Header eyebrow="GET IN TOUCH" title="Contact us" />
       <View style={{ gap: 10 }}>
-        <Button label="Call now" onPress={callSupport} />
-        <Button label="Chat on WhatsApp" variant="glass" onPress={() => whatsappSupport()} />
+        <Button label="Call now" variant="primary" onPress={callSupport} />
+        <Button label="Chat on WhatsApp" variant="success" onPress={() => whatsappSupport()} />
       </View>
       <View style={{ gap: 12, marginTop: 20 }}>
         {contactItems.map((c) => (

@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "r
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { Header } from "../components/Header";
 import { Screen } from "../components/Screen";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/Button";
@@ -79,18 +80,16 @@ export default function BookingDetailsScreen() {
 
   return (
     <Screen bottomPad={40}>
-      <Back />
-      <Text style={s.eyebrow}>ENQUIRY NO. {String(b.enquiry_number)}</Text>
-      <Text style={s.h1}>{serviceTitle(b)}</Text>
+      <Header eyebrow={`ENQUIRY NO. ${String(b.enquiry_number)}`} title={serviceTitle(b)} />
 
       <GlassCard strong style={s.statusCard}>
-        <Text style={[s.status, cancelled && { color: colors.danger }]}>{statusLabel(b.status)}</Text>
+        <Text style={[s.status, cancelled && { color: colors.danger }, (b.status === "confirmed" || b.status === "completed") && { color: colors.success }]}>{statusLabel(b.status)}</Text>
         {!cancelled && (
           <View style={s.steps}>
             {STEPS.map((step, i) => (
               <View key={step} style={s.step}>
                 <View style={[s.dot, i <= stepIndex && s.dotOn]} />
-                <Text style={[s.stepText, i <= stepIndex && { color: colors.white }]}>{statusLabel(step).replace("Team contacted you", "Contacted").replace("Request received", "Received").replace("Trip completed", "Done")}</Text>
+                <Text style={[s.stepText, i <= stepIndex && { color: colors.deepNavy }]}>{statusLabel(step).replace("Team contacted you", "Contacted").replace("Request received", "Received").replace("Trip completed", "Done")}</Text>
               </View>
             ))}
           </View>
@@ -166,9 +165,9 @@ export default function BookingDetailsScreen() {
         </GlassCard>
       )}
 
-      <View style={{ gap: 10, marginTop: 6 }}>
-        <Button label="Call us" variant="glass" onPress={callSupport} />
-        <Button label="WhatsApp us" variant="outline" onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need help with my booking (Enquiry no: ${b.enquiry_number}).`)} />
+      <View style={{ gap: 10, marginTop: 12 }}>
+        <Button label="Call us" variant="primary" onPress={callSupport} />
+        <Button label="WhatsApp us" variant="success" onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need help with my booking (Enquiry no: ${b.enquiry_number}).`)} />
       </View>
     </Screen>
   );
@@ -177,29 +176,27 @@ export default function BookingDetailsScreen() {
 function Back() {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/bookings"))} style={s.back}>
-      <Ionicons name="chevron-back" size={22} color={colors.white} />
+      <Ionicons name="chevron-back" size={22} color={colors.deepNavy} />
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  back: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.glassStrong, borderWidth: 1, borderColor: colors.glassBorder },
-  eyebrow: { marginTop: 14, fontFamily: fonts.bold, fontSize: 10, letterSpacing: 2, color: colors.blue },
-  h1: { marginTop: 4, fontFamily: fonts.heading, fontSize: 28, color: colors.white },
-  statusCard: { marginTop: 16, padding: 16, gap: 10 },
-  status: { fontFamily: fonts.heading, fontSize: 20, color: colors.blue },
+  back: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: colors.glassBorder },
+  statusCard: { padding: 16, gap: 10 },
+  status: { fontFamily: fonts.heading, fontSize: 20, color: colors.royalBlue },
   steps: { flexDirection: "row", justifyContent: "space-between" },
   step: { flex: 1, alignItems: "center", gap: 5 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#D0D5DD" },
-  dotOn: { backgroundColor: colors.blue },
+  dotOn: { backgroundColor: colors.success },
   stepText: { fontFamily: fonts.semibold, fontSize: 10, color: colors.textMuted, textAlign: "center" },
   body: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.textMuted },
   card: { marginTop: 14, padding: 16, gap: 10 },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 17, color: colors.white },
+  cardTitle: { fontFamily: fonts.bold, fontSize: 16.5, color: colors.deepNavy },
   error: { fontFamily: fonts.semibold, fontSize: 13, color: colors.danger },
   payRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.divider },
-  payAmount: { fontFamily: fonts.semibold, fontSize: 14, color: colors.white },
+  payAmount: { fontFamily: fonts.semibold, fontSize: 14, color: colors.deepNavy },
   payMeta: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  invoiceBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, backgroundColor: "#EFF5FF" },
-  invoiceText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.blue },
+  invoiceBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, backgroundColor: "#EBF3FF" },
+  invoiceText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.royalBlue },
 });

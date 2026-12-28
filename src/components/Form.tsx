@@ -24,7 +24,7 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, a
             value={value}
             onChangeText={onChangeText}
             placeholder={placeholder}
-            placeholderTextColor="#98A2B3"
+            placeholderTextColor="#94A3B8"
             keyboardType={keyboardType}
             autoCapitalize={autoCapitalize}
             secureTextEntry={secure && hidden}
@@ -33,7 +33,7 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, a
           />
           {secure ? (
             <Pressable accessibilityRole="button" accessibilityLabel={hidden ? "Show password" : "Hide password"} onPress={() => setHidden((h) => !h)} hitSlop={8} style={{ paddingHorizontal: 14 }}>
-              <Ionicons name={hidden ? "eye-outline" : "eye-off-outline"} size={20} color="#667085" />
+              <Ionicons name={hidden ? "eye-outline" : "eye-off-outline"} size={20} color={colors.textMuted} />
             </Pressable>
           ) : null}
         </View>
@@ -46,16 +46,16 @@ type SegProps<T extends string> = { options: { value: T; label: string }[]; valu
 
 export function Segmented<T extends string>({ options, value, onChange }: SegProps<T>) {
   return (
-    <GlassCard r={16} style={{ flexDirection: "row", padding: 3 }}>
+    <View style={s.segWrap}>
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[s.seg, on && { backgroundColor: colors.amber }]}>
-            <Text style={[s.segText, on && { color: colors.navy, fontFamily: fonts.bold }]}>{o.label}</Text>
+          <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={[s.seg, on && s.segActive]}>
+            <Text style={[s.segText, on && s.segTextActive]}>{o.label}</Text>
           </Pressable>
         );
       })}
-    </GlassCard>
+    </View>
   );
 }
 
@@ -90,14 +90,16 @@ type CarProps = { name: string; subtitle: string; seats: number; image: number; 
 export function CarCard({ name, subtitle, seats, image, fare, selected, onPress }: CarProps) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={`${name}, ${seats} seats, ${fare}`} onPress={onPress}>
-      <GlassCard r={18} strong={selected} style={selected ? { borderColor: colors.amber, borderWidth: 1.5 } : undefined}>
+      <GlassCard r={18} style={selected ? { borderColor: colors.royalBlue, borderWidth: 1.5, backgroundColor: "#F2F7FF" } : undefined}>
         <View style={s.car}>
           <Image source={image} style={s.carImg} resizeMode="contain" />
           <View style={{ flex: 1 }}>
             <Text style={s.carName}>{name}</Text>
             <Text style={s.carSub}>{subtitle} · {seats} seats</Text>
           </View>
-          <Text style={s.carFare}>{fare}</Text>
+          <View style={[s.fareBadge, selected && { backgroundColor: colors.royalBlue }]}>
+            <Text style={[s.carFare, selected && { color: "#FFFFFF" }]}>{fare}</Text>
+          </View>
         </View>
       </GlassCard>
     </Pressable>
@@ -105,13 +107,24 @@ export function CarCard({ name, subtitle, seats, image, fare, selected, onPress 
 }
 
 const s = StyleSheet.create({
-  label: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted },
-  input: { minHeight: 52, paddingHorizontal: 14, fontFamily: fonts.body, fontSize: 15, color: colors.white, textAlignVertical: "center", paddingVertical: 14 },
-  seg: { flex: 1, minHeight: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
-  segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.white },
-  car: { flexDirection: "row", alignItems: "center", gap: 10, padding: 10 },
+  label: { fontFamily: fonts.bold, fontSize: 12, color: colors.deepNavy },
+  input: { minHeight: 52, paddingHorizontal: 14, fontFamily: fonts.body, fontSize: 15, color: colors.deepNavy, textAlignVertical: "center", paddingVertical: 14 },
+  segWrap: {
+    flexDirection: "row",
+    padding: 4,
+    borderRadius: 16,
+    backgroundColor: "#EBF3FF",
+    borderWidth: 1,
+    borderColor: "#D6E5FC",
+  },
+  seg: { flex: 1, minHeight: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  segActive: { backgroundColor: colors.deepNavy },
+  segText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.deepNavy },
+  segTextActive: { color: "#FFFFFF", fontFamily: fonts.bold },
+  car: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12 },
   carImg: { width: 84, height: 58 },
-  carName: { fontFamily: fonts.heading, fontSize: 15, color: colors.white },
+  carName: { fontFamily: fonts.bold, fontSize: 15, color: colors.deepNavy },
   carSub: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  carFare: { fontFamily: fonts.bold, fontSize: 14, color: colors.amber, maxWidth: 74, textAlign: "right" },
+  fareBadge: { backgroundColor: "#EBF3FF", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5, maxWidth: 84 },
+  carFare: { fontFamily: fonts.bold, fontSize: 13, color: colors.royalBlue, textAlign: "right" },
 });

@@ -6,6 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "../components/Screen";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/Button";
+import { FadeInView, PopInView } from "../components/Motion";
 import { Rows } from "../components/Rows";
 import { getPaymentStatus, type PaymentStatusResult } from "../lib/api";
 import { whatsappSupport } from "../lib/contact";
@@ -68,7 +69,7 @@ export default function PaymentResult() {
   const successText = info?.payment_type === "advance"
     ? "Your 25% advance payment has been received. The remaining balance is payable later as agreed with our team."
     : c.text;
-  const color = outcome === "success" ? colors.amber : outcome === "pending" ? colors.white : colors.danger;
+  const color = outcome === "success" ? colors.success : outcome === "pending" ? colors.royalBlue : colors.danger;
   const rows = [
     ...(number ? [{ label: "Enquiry no.", value: number }] : []),
     ...(ref ? [{ label: "Payment reference", value: ref }] : []),
@@ -83,16 +84,28 @@ export default function PaymentResult() {
   return (
     <Screen bottomPad={40}>
       <View style={s.center}>
-        {outcome === "pending" && !gaveUp ? <ActivityIndicator size="large" color={colors.amber} /> : <Ionicons name={c.icon} size={72} color={color} />}
-        <Text style={s.h1}>{gaveUp && outcome === "pending" ? "Still confirming" : c.title}</Text>
-        <Text style={s.sub}>{gaveUp && outcome === "pending" ? "The bank is taking longer than usual. Check again in a minute, or contact us with your reference." : outcome === "success" ? successText : c.text}</Text>
+        {outcome === "pending" && !gaveUp ? (
+          <ActivityIndicator size="large" color={colors.amber} />
+        ) : (
+          <PopInView key={outcome}>
+            <Ionicons name={c.icon} size={72} color={color} />
+          </PopInView>
+        )}
+        <FadeInView delay={90} style={{ alignItems: "center", gap: 6 }}>
+          <Text style={s.h1}>{gaveUp && outcome === "pending" ? "Still confirming" : c.title}</Text>
+          <Text style={s.sub}>{gaveUp && outcome === "pending" ? "The bank is taking longer than usual. Check again in a minute, or contact us with your reference." : outcome === "success" ? successText : c.text}</Text>
+        </FadeInView>
       </View>
-      {rows.length > 0 && <GlassCard style={{ marginTop: 24, paddingHorizontal: 18, paddingVertical: 8 }}><Rows rows={rows} /></GlassCard>}
+      {rows.length > 0 && (
+        <FadeInView delay={160}>
+          <GlassCard style={{ marginTop: 24, paddingHorizontal: 18, paddingVertical: 8 }}><Rows rows={rows} /></GlassCard>
+        </FadeInView>
+      )}
       <View style={{ gap: 10, marginTop: 20 }}>
         {gaveUp && outcome === "pending" && <Button label="Check again" onPress={() => { polls.current = 0; setGaveUp(false); check(); }} />}
-        {info?.invoice?.pdf_url && outcome === "success" && <Button label="View invoice" onPress={() => WebBrowser.openBrowserAsync(info.invoice!.pdf_url)} />}
+        {info?.invoice?.pdf_url && outcome === "success" && <Button label="View invoice" variant="gold" onPress={() => WebBrowser.openBrowserAsync(info.invoice!.pdf_url)} />}
         {outcome !== "success" && outcome !== "pending" && <Button label="Try again" onPress={() => router.replace("/book")} />}
-        <Button label="Need help? WhatsApp" variant="glass" onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need help with my payment${ref ? ` (ref: ${ref})` : ""}.`)} />
+        <Button label="Need help? WhatsApp" variant="success" onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need help with my payment${ref ? ` (ref: ${ref})` : ""}.`)} />
         <Button label="Back to Home" variant="outline" onPress={() => router.replace("/")} />
       </View>
     </Screen>
@@ -101,6 +114,6 @@ export default function PaymentResult() {
 
 const s = StyleSheet.create({
   center: { alignItems: "center", marginTop: 40, gap: 8 },
-  h1: { marginTop: 8, fontFamily: fonts.heading, fontSize: 28, color: colors.white, textAlign: "center" },
+  h1: { marginTop: 8, fontFamily: fonts.heading, fontSize: 28, color: colors.deepNavy, textAlign: "center" },
   sub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted, textAlign: "center" },
 });

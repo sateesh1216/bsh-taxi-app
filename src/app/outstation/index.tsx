@@ -26,8 +26,8 @@ export default function OutstationList() {
       </GlassCard>
       <View style={s.chips}>
         {CATS.map((c) => (
-          <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: c === cat }} onPress={() => setCat(c)} style={[s.chip, c === cat && { backgroundColor: colors.amber, borderColor: colors.amber }]}>
-            <Text style={[s.chipText, c === cat && { color: colors.navy }]}>{c}</Text>
+          <Pressable key={c} accessibilityRole="button" accessibilityState={{ selected: c === cat }} onPress={() => setCat(c)} style={[s.chip, c === cat && { backgroundColor: colors.deepNavy, borderColor: colors.deepNavy }]}>
+            <Text style={[s.chipText, c === cat && { color: "#FFFFFF" }]}>{c}</Text>
           </Pressable>
         ))}
       </View>
@@ -40,7 +40,9 @@ export default function OutstationList() {
                 <Text style={s.name}>{o.name}</Text>
                 <Text style={s.sub}>{[o.category, o.distanceFromVizag, o.driveTime].filter(Boolean).join(" · ")}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.amber} />
+              <View style={s.arrowCircle}>
+                <Ionicons name="arrow-forward" size={15} color={colors.deepNavy} />
+              </View>
             </GlassCard>
           </Pressable>
         ))}
@@ -57,6 +59,7 @@ const s = StyleSheet.create({
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: "center", backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder },
   chipText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.white },
   count: { marginVertical: 12, fontFamily: fonts.semibold, fontSize: 12, color: colors.textMuted },
-  name: { fontFamily: fonts.heading, fontSize: 16, color: colors.white },
+  name: { fontFamily: fonts.bold, fontSize: 16, color: colors.deepNavy },
   sub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.textMuted },
+  arrowCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#EBF3FF", alignItems: "center", justifyContent: "center" },
 });

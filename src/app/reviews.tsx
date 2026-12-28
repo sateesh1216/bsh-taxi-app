@@ -24,7 +24,7 @@ export default function Reviews() {
                 <Text style={s.name}>{r.name}</Text>
                 <Text style={s.meta}>{r.date}</Text>
               </View>
-              <View style={{ flexDirection: "row" }}>{[0, 1, 2, 3, 4].map((i) => <Ionicons key={i} name="star" size={14} color={colors.amber} />)}</View>
+              <View style={{ flexDirection: "row", gap: 2 }}>{[0, 1, 2, 3, 4].map((i) => <Ionicons key={i} name="star" size={14} color={colors.gold} />)}</View>
             </View>
             <Text style={s.text}>{r.text}</Text>
           </GlassCard>
@@ -52,11 +52,11 @@ export default function Reviews() {
 }
 
 const s = StyleSheet.create({
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.amber, alignItems: "center", justifyContent: "center" },
-  initial: { fontFamily: fonts.bold, fontSize: 14, color: colors.navy },
-  name: { fontFamily: fonts.heading, fontSize: 16, color: colors.white },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.royalBlue, alignItems: "center", justifyContent: "center" },
+  initial: { fontFamily: fonts.bold, fontSize: 15, color: "#FFFFFF" },
+  name: { fontFamily: fonts.bold, fontSize: 15.5, color: colors.deepNavy },
   meta: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.white },
+  text: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.textMuted },
   faqHead: { flexDirection: "row", alignItems: "center", gap: 10, padding: 16, minHeight: 56 },
-  q: { flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: colors.white },
+  q: { flex: 1, fontFamily: fonts.bold, fontSize: 14.5, color: colors.deepNavy },
 });

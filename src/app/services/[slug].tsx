@@ -33,10 +33,10 @@ export default function ServiceDetail() {
       {extra?.highlights?.length ? <Section title="Why choose this service"><Bullets items={extra.highlights} /></Section> : null}
       {extra?.notes?.length ? <Section title="Good to know"><Bullets items={extra.notes} /></Section> : null}
       <>
-        {book ? <Button label={book.label} onPress={() => router.push(book.href as never)} style={{ marginTop: 18 }} /> : (
-          <Button label="Enquire on WhatsApp" onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need details for: ${s.title}.`)} style={{ marginTop: 18 }} />
+        {book ? <Button label={book.label} variant="gold" onPress={() => router.push(book.href as never)} style={{ marginTop: 18 }} /> : (
+          <Button label="Enquire on WhatsApp" variant="success" onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need details for: ${s.title}.`)} style={{ marginTop: 18 }} />
         )}
-        <Button label="Call us" variant="glass" onPress={callSupport} style={{ marginTop: 10 }} />
+        <Button label="Call us" variant="primary" onPress={callSupport} style={{ marginTop: 10 }} />
         {s.slug === "outstation-taxi" && <Button label="See all routes and fares" variant="outline" onPress={() => router.push("/outstation")} style={{ marginTop: 10 }} />}
         {s.slug === "tour-packages" && <Button label="Browse destinations" variant="outline" onPress={() => router.push("/destinations")} style={{ marginTop: 10 }} />}
       </>

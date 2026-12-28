@@ -25,10 +25,10 @@ export default function OutstationDetail() {
       <Text style={s.meta}>{[o.distanceFromVizag, o.driveTime && `Drive: ${o.driveTime}`].filter(Boolean).join(" · ")}</Text>
       <View style={{ marginTop: 10 }}><Body>{o.description}</Body></View>
       <View style={{ marginTop: 14, gap: 10 }}>
-        <Button label={`Book taxi to ${place}`} onPress={() => router.push(`/book?type=outstation&drop=${encodeURIComponent(place)}`)} />
+        <Button label={`Book taxi to ${place}`} variant="gold" onPress={() => router.push(`/book?type=outstation&drop=${encodeURIComponent(place)}`)} />
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Button label="Call us" variant="glass" style={{ flex: 1 }} onPress={callSupport} />
-          <Button label="WhatsApp" variant="outline" style={{ flex: 1 }} onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need a taxi from Vizag to ${place}.`)} />
+          <Button label="Call us" variant="primary" style={{ flex: 1 }} onPress={callSupport} />
+          <Button label="WhatsApp" variant="success" style={{ flex: 1 }} onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need a taxi from Vizag to ${place}.`)} />
         </View>
       </View>
 
@@ -51,7 +51,7 @@ export default function OutstationDetail() {
                 {p.mode === "perKm" && o.distanceKm ? <Text style={s.vSub}>Estimate: {formatCurrency(calculateOutstationFare(o.distanceKm, v))} for the round trip</Text> : null}
                 <Text style={s.vSub}>Base {v.basePackageKm} km: {formatCurrency(v.basePackagePrice)} · Extra {formatCurrency(v.extraKmRate)}/km · {formatCurrency(v.extraHourRate)}/hr</Text>
                 <Text style={s.best}>{v.bestFor}</Text>
-                <Button label={p.mode === "fixed" ? `Book Now · ${formatCurrency(p.price)}` : "Book Now"} onPress={() => {
+                <Button label={p.mode === "fixed" ? `Book Now · ${formatCurrency(p.price)}` : "Book Now"} variant="primary" onPress={() => {
                   const car = v.slug === "swift-dzire" ? "sedan" : v.slug === "ertiga" ? "suv" : v.slug === "innova-crysta" ? "innova_crysta" : "tempo_traveller";
                   router.push(`/book?type=outstation&drop=${encodeURIComponent(place)}&car=${car}`);
                 }} />

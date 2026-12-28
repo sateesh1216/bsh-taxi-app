@@ -27,10 +27,10 @@ export default function DestinationDetail() {
         {d.tagline ? <Text style={s.tagline}>{d.tagline}</Text> : null}
         <Text style={s.meta}>{[d.distanceFromVizag, d.driveTime && `Drive: ${d.driveTime}`].filter(Boolean).join(" · ")}</Text>
         <Body>{d.description}</Body>
-        <Button label={`Book taxi to ${d.name}`} onPress={() => router.push(`/book?type=outstation&drop=${encodeURIComponent(d.name)}`)} />
+        <Button label={`Book taxi to ${d.name}`} variant="gold" onPress={() => router.push(`/book?type=outstation&drop=${encodeURIComponent(d.name)}`)} />
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Button label="Tour packages" variant="glass" style={{ flex: 1 }} onPress={() => router.push("/book?type=tour")} />
-          <Button label="Call us" variant="outline" style={{ flex: 1 }} onPress={callSupport} />
+          <Button label="Call us" variant="primary" style={{ flex: 1 }} onPress={callSupport} />
         </View>
       </View>
 

@@ -2,14 +2,16 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LinearGradient } from "expo-linear-gradient";
 import { Screen } from "../../components/Screen";
 import { GlassCard } from "../../components/GlassCard";
 import { Button } from "../../components/Button";
+import { FadeInView, ScalePressable } from "../../components/Motion";
 import { Field, Segmented } from "../../components/Form";
 import { LocationField } from "../../components/Search";
 import { callSupport, whatsappSupport } from "../../lib/contact";
 import { AuthError, useAuth } from "../../lib/auth";
-import { useT } from "../../lib/i18n";
+import { useT, type Key } from "../../lib/i18n";
 import { setSavedPlaces, syncSavedPlaces } from "../../lib/prefs";
 import { popularPickup } from "../../data/site";
 import { SUPPORT_PHONE_DISPLAY } from "../../data/bookingConfig";
@@ -18,19 +20,19 @@ import { fonts } from "../../theme/fonts";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const QUICK_LINKS: { title: string; subtitle: string; icon: IconName; action: () => void }[] = [
-  { title: "My bookings", subtitle: "View trips & book again", icon: "receipt-outline", action: () => router.push("/bookings") },
-  { title: "Offers", subtitle: "Check current offers", icon: "pricetag-outline", action: () => router.push("/offers") },
-  { title: "Our fleet", subtitle: "Choose your cab", icon: "car-sport-outline", action: () => router.push("/fleet") },
-  { title: "Explore services", subtitle: "Airport, tours & outstation", icon: "compass-outline", action: () => router.push("/explore") },
+const QUICK_LINKS: { titleKey: Key; subtitleKey: Key; icon: IconName; bg: string; border: string; iconColor: string; action: () => void }[] = [
+  { titleKey: "qa_bookings", subtitleKey: "qa_bookings_sub", icon: "receipt-outline", bg: "#EBF3FF", border: "#D6E5FC", iconColor: colors.royalBlue, action: () => router.push("/bookings") },
+  { titleKey: "qa_offers", subtitleKey: "qa_offers_sub", icon: "pricetag-outline", bg: "#FFF4DB", border: "#FCE5AE", iconColor: "#E89600", action: () => router.push("/offers") },
+  { titleKey: "qa_fleet", subtitleKey: "qa_fleet_sub", icon: "car-sport-outline", bg: "#E8F8F0", border: "#CEF0DF", iconColor: colors.success, action: () => router.push("/fleet") },
+  { titleKey: "qa_explore", subtitleKey: "qa_explore_sub", icon: "compass-outline", bg: "#F1EEFF", border: "#E0DAFC", iconColor: "#5E4AE3", action: () => router.push("/explore") },
 ];
 
-const INFO_LINKS: { title: string; subtitle: string; icon: IconName; href: string }[] = [
-  { title: "About BSH Taxi", subtitle: "Know more about our service", icon: "information-circle-outline", href: "/about" },
-  { title: "Contact & support", subtitle: "Talk to our team", icon: "call-outline", href: "/contact" },
-  { title: "Reviews & FAQs", subtitle: "Customer feedback and answers", icon: "star-outline", href: "/reviews" },
-  { title: "Privacy policy", subtitle: "How your information is handled", icon: "shield-checkmark-outline", href: "/legal?type=privacy" },
-  { title: "Terms & conditions", subtitle: "Booking terms and policies", icon: "document-text-outline", href: "/legal?type=terms" },
+const INFO_LINKS: { titleKey: Key; subtitleKey: Key; icon: IconName; href: string }[] = [
+  { titleKey: "info_about", subtitleKey: "info_about_sub", icon: "information-circle-outline", href: "/about" },
+  { titleKey: "info_contact", subtitleKey: "info_contact_sub", icon: "call-outline", href: "/contact" },
+  { titleKey: "info_reviews", subtitleKey: "info_reviews_sub", icon: "star-outline", href: "/reviews" },
+  { titleKey: "info_privacy", subtitleKey: "info_privacy_sub", icon: "shield-checkmark-outline", href: "/legal?type=privacy" },
+  { titleKey: "info_terms", subtitleKey: "info_terms_sub", icon: "document-text-outline", href: "/legal?type=terms" },
 ];
 
 function initials(name: string, email: string) {
@@ -92,53 +94,59 @@ export default function Profile() {
 
   return (
     <Screen>
-      <View style={s.header}>
-        <View>
-          <Text style={s.eyebrow}>BSH TAXI SERVICES</Text>
-          <Text style={s.title}>{t("profile_title")}</Text>
-          <Text style={s.subtitle}>{t("profile_subtitle")}</Text>
+      <FadeInView duration={340} distance={10}>
+        <LinearGradient colors={[colors.deepNavy, "#0B3A75"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
+        <View pointerEvents="none" style={s.heroGlow} />
+        <View style={s.heroTop}>
+          <View style={s.eyebrowPill}>
+            <Text style={s.eyebrow}>BSH TAXI SERVICES</Text>
+          </View>
+          {user ? (
+            <View style={s.memberTag}>
+              <Ionicons name="shield-checkmark" size={12} color={colors.success} />
+              <Text style={s.memberText}>{t("signed_in_badge")}</Text>
+            </View>
+          ) : null}
         </View>
-        <View style={s.headerIcon}><Ionicons name="person-circle-outline" size={29} color={colors.blue} /></View>
-      </View>
 
-      {user ? (
-        <GlassCard style={s.accountCard}>
-          <View style={s.accountTop}>
+        {user ? (
+          <View style={s.heroUserRow}>
             <View style={s.avatar}><Text style={s.initial}>{initials(user.name, user.email)}</Text></View>
-            <View style={{ flex: 1, gap: 3 }}>
+            <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.name}>{user.name || "BSH Taxi customer"}</Text>
               <Text style={s.mail}>{user.email}</Text>
               {user.phone ? <Text style={s.mail}>{user.phone}</Text> : null}
-              <View style={s.memberTag}><Ionicons name="shield-checkmark" size={12} color="#1570EF" /><Text style={s.memberText}>Signed in</Text></View>
             </View>
+            <Pressable accessibilityRole="button" onPress={confirmSignOut} style={s.signOutPill}>
+              <Text style={s.signOutText}>{t("sign_out")}</Text>
+            </Pressable>
           </View>
-          <View style={s.accountDivider} />
-          <Text style={s.accountHint}>Your bookings are saved in this account. Sign in on any phone to see them, track your trip and pay online.</Text>
-          <Button label={t("sign_out")} variant="outline" onPress={confirmSignOut} />
-        </GlassCard>
-      ) : (
-        <GlassCard style={s.guestCard}>
-          <View style={s.guestIcon}><Ionicons name="person-outline" size={25} color={colors.blue} /></View>
-          <Text style={s.cardTitle}>Welcome to BSH Taxi</Text>
-          <Text style={s.copy}>Sign in to keep your profile and saved places together across supported devices. You can also continue booking as a guest.</Text>
-          <Button label={t("sign_in")} onPress={() => router.push("/login")} />
-        </GlassCard>
-      )}
+        ) : (
+          <View style={{ gap: 10, marginTop: 10 }}>
+            <Text style={s.title}>{t("profile_title")}</Text>
+            <Text style={s.subtitle}>{t("profile_subtitle")}</Text>
+            <Button label={t("sign_in")} variant="gold" onPress={() => router.push("/login")} style={{ marginTop: 4 }} />
+          </View>
+        )}
+        </LinearGradient>
+      </FadeInView>
 
       <View style={s.sectionHead}>
         <Text style={s.sectionTitle}>{t("quick_access")}</Text>
         <Text style={s.sectionHint}>{t("quick_access_hint")}</Text>
       </View>
       <View style={s.quickGrid}>
-        {QUICK_LINKS.map((item) => (
-          <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={item.action} style={({ pressed }) => [s.quickCell, pressed && { opacity: 0.78 }]}>
-            <GlassCard style={s.quickCard}>
-              <View style={s.quickIcon}><Ionicons name={item.icon} size={21} color={colors.blue} /></View>
-              <Text style={s.quickTitle}>{item.title}</Text>
-              <Text style={s.quickSub}>{item.subtitle}</Text>
-              <Ionicons name="arrow-forward" size={16} color={colors.blue} style={{ marginTop: 8 }} />
-            </GlassCard>
-          </Pressable>
+        {QUICK_LINKS.map((item, idx) => (
+          <FadeInView key={item.titleKey} delay={70 + idx * 55} distance={12} style={s.quickCell}>
+            <ScalePressable accessibilityLabel={t(item.titleKey)} onPress={item.action}>
+              <View style={[s.quickCard, { backgroundColor: item.bg, borderColor: item.border }]}>
+                <Ionicons name={item.icon} size={23} color={item.iconColor} />
+                <Text style={s.quickTitle}>{t(item.titleKey)}</Text>
+                <Text style={s.quickSub}>{t(item.subtitleKey)}</Text>
+                <View style={s.quickArrow}><Ionicons name="arrow-forward" size={14} color={colors.deepNavy} /></View>
+              </View>
+            </ScalePressable>
+          </FadeInView>
         ))}
       </View>
 
@@ -147,12 +155,12 @@ export default function Profile() {
         <Text style={s.sectionHint}>{t("saved_addresses_hint")}</Text>
       </View>
       <GlassCard style={s.card}>
-        <View style={s.fieldHeading}><View style={s.addressIcon}><Ionicons name="home-outline" size={17} color={colors.blue} /></View><Text style={s.fieldTitle}>{t("home_address")}</Text></View>
-        <LocationField label="" value={home} onChangeText={setHome} placeholder="Add your home pickup address" popular={popularPickup} limitToVizag />
-        <View style={s.fieldHeading}><View style={s.addressIcon}><Ionicons name="briefcase-outline" size={17} color={colors.blue} /></View><Text style={s.fieldTitle}>{t("office_address")}</Text></View>
-        <LocationField label="" value={office} onChangeText={setOffice} placeholder="Add your office pickup address" popular={popularPickup} limitToVizag />
-        <Button label={saving ? "Saving..." : savedMsg ? "Addresses saved" : "Save addresses"} onPress={savePlaces} disabled={saving} />
-        <Text style={s.helper}>Saved addresses are shortcuts for future bookings. Check the pickup point before confirming each ride.</Text>
+        <View style={s.fieldHeading}><View style={s.addressIcon}><Ionicons name="home-outline" size={17} color={colors.royalBlue} /></View><Text style={s.fieldTitle}>{t("home_address")}</Text></View>
+        <LocationField label="" value={home} onChangeText={setHome} placeholder={t("ph_home_addr")} popular={popularPickup} limitToVizag />
+        <View style={s.fieldHeading}><View style={s.addressIcon}><Ionicons name="briefcase-outline" size={17} color={colors.royalBlue} /></View><Text style={s.fieldTitle}>{t("office_address")}</Text></View>
+        <LocationField label="" value={office} onChangeText={setOffice} placeholder={t("ph_office_addr")} popular={popularPickup} limitToVizag />
+        <Button label={saving ? t("saving") : savedMsg ? t("addresses_saved") : t("save_addresses")} variant="primary" onPress={savePlaces} disabled={saving} />
+        <Text style={s.helper}>{t("saved_addr_note")}</Text>
       </GlassCard>
 
       <View style={s.sectionHead}>
@@ -161,9 +169,9 @@ export default function Profile() {
       </View>
       <GlassCard style={s.card}>
         <View style={s.preferenceHead}>
-          <View style={s.preferenceIcon}><Ionicons name="language-outline" size={19} color={colors.blue} /></View>
+          <View style={s.preferenceIcon}><Ionicons name="language-outline" size={19} color={colors.royalBlue} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={s.fieldTitle}>App language</Text>
+            <Text style={s.fieldTitle}>{t("app_language")}</Text>
             <Text style={s.helper}>{t("language_hint")}</Text>
           </View>
         </View>
@@ -180,36 +188,36 @@ export default function Profile() {
 
       <View style={s.sectionHead}>
         <Text style={s.sectionTitle}>{t("help_support")}</Text>
-        <Text style={s.sectionHint}>We are here when you need us</Text>
+        <Text style={s.sectionHint}>{t("support_here")}</Text>
       </View>
       <GlassCard style={s.supportCard}>
         <View style={s.supportTop}>
-          <View style={s.supportIcon}><Ionicons name="headset-outline" size={23} color={colors.blue} /></View>
+          <View style={s.supportIcon}><Ionicons name="headset" size={23} color={colors.royalBlue} /></View>
           <View style={{ flex: 1, gap: 3 }}>
-            <Text style={s.cardTitle}>24/7 customer support</Text>
-            <Text style={s.copy}>Call or message our team for booking assistance.</Text>
+            <Text style={s.cardTitle}>{t("support_247_title")}</Text>
+            <Text style={s.copy}>{t("support_247_sub")}</Text>
             <Text style={s.phone}>{SUPPORT_PHONE_DISPLAY}</Text>
           </View>
         </View>
         <View style={s.supportActions}>
-          <Button label="Call us" onPress={callSupport} style={{ flex: 1 }} />
-          <Button label="WhatsApp" variant="outline" onPress={() => whatsappSupport()} style={{ flex: 1 }} />
+          <Button label={t("call_us")} variant="primary" onPress={callSupport} style={{ flex: 1 }} />
+          <Button label={t("whatsapp")} variant="success" onPress={() => whatsappSupport()} style={{ flex: 1 }} />
         </View>
       </GlassCard>
 
       <View style={s.sectionHead}>
         <Text style={s.sectionTitle}>{t("information")}</Text>
-        <Text style={s.sectionHint}>Company details and policies</Text>
+        <Text style={s.sectionHint}>{t("company_policies")}</Text>
       </View>
       <GlassCard style={s.linkCard}>
         {INFO_LINKS.map((item, index) => (
-          <Pressable key={item.title} accessibilityRole="button" onPress={() => router.push(item.href as never)} style={[s.infoLink, index > 0 && s.linkBorder]}>
-            <View style={s.infoIcon}><Ionicons name={item.icon} size={19} color={colors.blue} /></View>
+          <Pressable key={item.titleKey} accessibilityRole="button" onPress={() => router.push(item.href as never)} style={[s.infoLink, index > 0 && s.linkBorder]}>
+            <View style={s.infoIcon}><Ionicons name={item.icon} size={19} color={colors.royalBlue} /></View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={s.linkTitle}>{item.title}</Text>
-              <Text style={s.linkSub}>{item.subtitle}</Text>
+              <Text style={s.linkTitle}>{t(item.titleKey)}</Text>
+              <Text style={s.linkSub}>{t(item.subtitleKey)}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#98A2B3" />
+            <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
           </Pressable>
         ))}
       </GlassCard>
@@ -217,7 +225,7 @@ export default function Profile() {
       {user ? (
         <View style={s.dangerArea}>
           <Text style={s.dangerTitle}>{t("account_management")}</Text>
-          <Text style={s.helper}>You can sign out from this device or request permanent account deletion.</Text>
+          <Text style={s.helper}>{t("account_mgmt_hint")}</Text>
           {deleting ? (
             <>
               <Field label={t("lbl_password")} value={deletePw} onChangeText={setDeletePw} placeholder="••••••••" autoCapitalize="none" secure />
@@ -236,53 +244,63 @@ export default function Profile() {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18 },
-  eyebrow: { fontFamily: fonts.bold, fontSize: 10, letterSpacing: 2, color: colors.blue },
-  title: { marginTop: 5, fontFamily: fonts.heading, fontSize: 30, color: "#101828" },
-  subtitle: { marginTop: 4, fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  headerIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: "#EFF5FF", alignItems: "center", justifyContent: "center" },
-  accountCard: { padding: 18, gap: 13, backgroundColor: "#FFFFFF" },
-  accountTop: { flexDirection: "row", alignItems: "center", gap: 13 },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: "#EFF5FF", borderWidth: 1, borderColor: "#D6E4FF", alignItems: "center", justifyContent: "center" },
-  initial: { fontFamily: fonts.heading, fontSize: 23, color: colors.blue },
-  name: { fontFamily: fonts.heading, fontSize: 19, color: "#101828" },
-  mail: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  memberTag: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, marginTop: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, backgroundColor: "#EFF5FF" },
-  memberText: { fontFamily: fonts.semibold, fontSize: 10, color: colors.blue },
-  accountDivider: { height: 1, backgroundColor: colors.divider },
-  accountHint: { fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.textMuted },
-  guestCard: { padding: 18, gap: 10, backgroundColor: "#FFFFFF" },
-  guestIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: "#EFF5FF", alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 17, color: "#101828" },
+  hero: {
+    borderRadius: 22,
+    padding: 18,
+    marginBottom: 4,
+    overflow: "hidden",
+    shadowColor: colors.deepNavy,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+  heroGlow: { position: "absolute", width: 150, height: 150, borderRadius: 75, backgroundColor: "rgba(33,165,232,0.18)", right: -45, top: -45 },
+  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  eyebrowPill: { backgroundColor: "rgba(255,184,0,0.16)", borderWidth: 1, borderColor: "rgba(255,184,0,0.4)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  eyebrow: { fontFamily: fonts.bold, fontSize: 10, letterSpacing: 1.4, color: colors.gold },
+  memberTag: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 20, backgroundColor: "rgba(22,167,101,0.18)" },
+  memberText: { fontFamily: fonts.bold, fontSize: 10.5, color: "#D1FAE5" },
+  heroUserRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14 },
+  avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.royalBlue, borderWidth: 2, borderColor: "rgba(255,255,255,0.4)", alignItems: "center", justifyContent: "center" },
+  initial: { fontFamily: fonts.heading, fontSize: 22, color: "#FFFFFF" },
+  name: { fontFamily: fonts.heading, fontSize: 19, color: "#FFFFFF" },
+  mail: { fontFamily: fonts.body, fontSize: 12.5, color: "#D4E3FA" },
+  signOutPill: { backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
+  signOutText: { fontFamily: fonts.bold, fontSize: 12, color: "#FFFFFF" },
+  title: { fontFamily: fonts.heading, fontSize: 28, color: "#FFFFFF" },
+  subtitle: { fontFamily: fonts.body, fontSize: 13, color: "#D4E3FA" },
+
+  cardTitle: { fontFamily: fonts.bold, fontSize: 16.5, color: colors.deepNavy },
   copy: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textMuted },
-  sectionHead: { marginTop: 24, marginBottom: 11, gap: 3 },
-  sectionTitle: { fontFamily: fonts.heading, fontSize: 20, color: "#101828" },
+  sectionHead: { marginTop: 22, marginBottom: 10, gap: 2 },
+  sectionTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.deepNavy },
   sectionHint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   quickGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   quickCell: { width: "48.5%" },
-  quickCard: { minHeight: 145, padding: 13, backgroundColor: "#FFFFFF" },
-  quickIcon: { width: 39, height: 39, borderRadius: 13, backgroundColor: "#EFF5FF", alignItems: "center", justifyContent: "center", marginBottom: 9 },
-  quickTitle: { fontFamily: fonts.semibold, fontSize: 14, color: "#101828" },
-  quickSub: { marginTop: 3, fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.textMuted },
-  card: { padding: 16, gap: 12, backgroundColor: "#FFFFFF" },
+  quickCard: { minHeight: 138, borderRadius: 18, borderWidth: 1, padding: 13, gap: 4 },
+  quickTitle: { marginTop: 5, fontFamily: fonts.bold, fontSize: 14.5, color: colors.deepNavy },
+  quickSub: { fontFamily: fonts.body, fontSize: 11.5, lineHeight: 16, color: colors.textMuted },
+  quickArrow: { marginTop: "auto", alignSelf: "flex-end", width: 26, height: 26, borderRadius: 13, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  card: { padding: 16, gap: 12 },
   fieldHeading: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
-  addressIcon: { width: 29, height: 29, borderRadius: 9, backgroundColor: "#EFF5FF", alignItems: "center", justifyContent: "center" },
-  fieldTitle: { fontFamily: fonts.semibold, fontSize: 14, color: "#101828" },
-  helper: { fontFamily: fonts.body, fontSize: 11, lineHeight: 17, color: colors.textMuted },
+  addressIcon: { width: 29, height: 29, borderRadius: 9, backgroundColor: "#EBF3FF", alignItems: "center", justifyContent: "center" },
+  fieldTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.deepNavy },
+  helper: { fontFamily: fonts.body, fontSize: 11.5, lineHeight: 17, color: colors.textMuted },
   preferenceHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  preferenceIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#EFF5FF", alignItems: "center", justifyContent: "center" },
-  supportCard: { padding: 16, gap: 14, backgroundColor: "#FFFFFF" },
+  preferenceIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: "#EBF3FF", alignItems: "center", justifyContent: "center" },
+  supportCard: { padding: 16, gap: 14 },
   supportTop: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  supportIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#EFF5FF", alignItems: "center", justifyContent: "center" },
-  phone: { marginTop: 4, fontFamily: fonts.heading, fontSize: 20, color: "#101828" },
+  supportIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: "#EBF3FF", alignItems: "center", justifyContent: "center" },
+  phone: { marginTop: 4, fontFamily: fonts.heading, fontSize: 19, color: colors.deepNavy },
   supportActions: { flexDirection: "row", gap: 9 },
-  linkCard: { paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
-  infoLink: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 11 },
+  linkCard: { paddingHorizontal: 14 },
+  infoLink: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 11 },
   linkBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  infoIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: "#F2F4F7", alignItems: "center", justifyContent: "center" },
-  linkTitle: { fontFamily: fonts.semibold, fontSize: 13, color: "#101828" },
-  linkSub: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
+  infoIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: "#EBF3FF", alignItems: "center", justifyContent: "center" },
+  linkTitle: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.deepNavy },
+  linkSub: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
   dangerArea: { marginTop: 22, padding: 16, borderWidth: 1, borderColor: "#FEE4E2", borderRadius: 18, gap: 10, backgroundColor: "#FFFBFA" },
-  dangerTitle: { fontFamily: fonts.semibold, fontSize: 14, color: "#B42318" },
+  dangerTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.danger },
   footer: { marginTop: 24, marginBottom: 10, textAlign: "center", fontFamily: fonts.body, fontSize: 11, lineHeight: 18, color: colors.textMuted },
 });
