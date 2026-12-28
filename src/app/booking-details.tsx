@@ -7,6 +7,7 @@ import { Header } from "../components/Header";
 import { Screen } from "../components/Screen";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/Button";
+import { RadarPulse, TaxiRouteMotion } from "../components/Motion";
 import { Rows } from "../components/Rows";
 import { ApiError, getMyBooking, payForBooking, type BookingDetails } from "../lib/api";
 import { bookingRows, num, PAYMENT_LABEL, serviceTitle, statusLabel } from "../lib/bookings";
@@ -83,7 +84,11 @@ export default function BookingDetailsScreen() {
       <Header eyebrow={`ENQUIRY NO. ${String(b.enquiry_number)}`} title={serviceTitle(b)} />
 
       <GlassCard strong style={s.statusCard}>
-        <Text style={[s.status, cancelled && { color: colors.danger }, (b.status === "confirmed" || b.status === "completed") && { color: colors.success }]}>{statusLabel(b.status)}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {!cancelled && b.status !== "completed" ? <RadarPulse color={b.status === "confirmed" ? colors.success : colors.royalBlue} size={10} /> : null}
+          <Text style={[s.status, cancelled && { color: colors.danger }, (b.status === "confirmed" || b.status === "completed") && { color: colors.success }]}>{statusLabel(b.status)}</Text>
+        </View>
+        {!cancelled && b.status !== "completed" ? <TaxiRouteMotion /> : null}
         {!cancelled && (
           <View style={s.steps}>
             {STEPS.map((step, i) => (

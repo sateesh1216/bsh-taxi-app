@@ -5,7 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "../components/Screen";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/Button";
-import { FadeInView, PopInView } from "../components/Motion";
+import { CelebrationBurst, FadeInView, PopInView } from "../components/Motion";
 import { Rows } from "../components/Rows";
 import { getEnquiry, type SavedEnquiry } from "../lib/storage";
 import { callSupport, whatsappSupport } from "../lib/contact";
@@ -27,11 +27,14 @@ export default function Confirmed() {
   return (
     <Screen bottomPad={40}>
       <View style={s.center}>
-        <PopInView>
-          <View style={s.tick}>
-            <Ionicons name="checkmark" size={44} color="#FFFFFF" />
-          </View>
-        </PopInView>
+        <View style={{ alignItems: "center", justifyContent: "center" }}>
+          <CelebrationBurst />
+          <PopInView>
+            <View style={s.tick}>
+              <Ionicons name="checkmark" size={44} color="#FFFFFF" />
+            </View>
+          </PopInView>
+        </View>
         <FadeInView delay={120} style={{ alignItems: "center" }}>
           <Text style={s.h1}>{t("enq_sent")}</Text>
           {shown && <Text style={s.sub}>{t("enq_no")} <Text style={{ color: colors.white, fontFamily: fonts.bold }}>{shown}</Text></Text>}

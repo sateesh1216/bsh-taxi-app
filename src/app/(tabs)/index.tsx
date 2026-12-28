@@ -21,7 +21,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
-import { FadeInView, ScalePressable } from "../../components/Motion";
+import { FadeInView, RadarPulse, ScalePressable, ShimmerOverlay, TaxiRouteMotion } from "../../components/Motion";
 import { callSupport, whatsappSupport } from "../../lib/contact";
 import { LOCAL_FARES, TOUR_FARES, TOUR_PACKAGES, type TourId } from "../../data/catalog";
 import { destinations, outstations, popularDrop, popularPickup, services, vehicleOptions } from "../../data/site";
@@ -469,6 +469,7 @@ export default function Home() {
             {/* ---------- Floating White Pickup / Destination Card ---------- */}
             <FadeInView delay={110} distance={20}>
             <View style={s.bookingCard}>
+              <TaxiRouteMotion />
               <View style={s.inputsRow}>
                 <View style={[s.inputBox, activeField === "pickup" && s.inputBoxActive]}>
                   <Ionicons name="location" size={18} color={colors.royalBlue} />
@@ -698,8 +699,9 @@ export default function Home() {
                     accessibilityRole="button"
                     accessibilityLabel={t("book_ride")}
                     onPress={() => openBooking(false)}
-                    style={({ pressed }) => [s.ctaBtn, { flex: 1 }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+                    style={({ pressed }) => [s.ctaBtn, { flex: 1, overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
                   >
+                    <ShimmerOverlay />
                     <Ionicons name="car-sport" size={17} color={colors.deepNavy} />
                     <Text style={s.ctaText}>Book Ride</Text>
                   </Pressable>
@@ -707,8 +709,9 @@ export default function Home() {
                     accessibilityRole="button"
                     accessibilityLabel={`Pay ${formatCurrency(activeFare)}`}
                     onPress={() => openBooking(true)}
-                    style={({ pressed }) => [s.payBtn, { flex: 1.15 }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+                    style={({ pressed }) => [s.payBtn, { flex: 1.15, overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
                   >
+                    <ShimmerOverlay interval={3800} />
                     <Ionicons name="card-outline" size={17} color="#FFFFFF" />
                     <Text style={s.payBtnText}>Pay {formatCurrency(activeFare)}</Text>
                   </Pressable>
@@ -718,8 +721,9 @@ export default function Home() {
                   accessibilityRole="button"
                   accessibilityLabel={t("book_ride")}
                   onPress={handleBookNow}
-                  style={({ pressed }) => [s.ctaBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+                  style={({ pressed }) => [s.ctaBtn, { overflow: "hidden" }, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
                 >
+                  <ShimmerOverlay />
                   <Ionicons name="car-sport" size={19} color={colors.deepNavy} />
                   <Text style={s.ctaText}>{t("book_ride")}</Text>
                   <Ionicons name="arrow-forward" size={18} color={colors.deepNavy} />
@@ -743,7 +747,7 @@ export default function Home() {
             </View>
             <View style={s.trustDivider} />
             <View style={s.trustItem}>
-              <Ionicons name="time-outline" size={15} color={colors.success} />
+              <RadarPulse color={colors.success} size={10} />
               <Text style={s.trustText}>24/7 Support</Text>
             </View>
           </View>

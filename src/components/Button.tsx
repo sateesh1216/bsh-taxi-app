@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { ShimmerOverlay } from "./Motion";
 import { colors, radius } from "../theme/colors";
 import { fonts } from "../theme/fonts";
 
@@ -61,6 +62,7 @@ export function Button({ label, onPress, variant = "primary", style, disabled }:
       >
         {primary && <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.royalBlue }]} />}
         {gold && <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.gold }]} />}
+        {gold && !disabled && <ShimmerOverlay />}
         {success && <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.success }]} />}
         {fleet && <LinearGradient colors={["#EBF3FF", "#DCEAFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
         <Text style={[styles.text, { color: textColor }]}>{label}</Text>

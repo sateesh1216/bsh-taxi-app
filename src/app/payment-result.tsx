@@ -6,7 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Screen } from "../components/Screen";
 import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/Button";
-import { FadeInView, PopInView } from "../components/Motion";
+import { CelebrationBurst, FadeInView, PopInView } from "../components/Motion";
 import { Rows } from "../components/Rows";
 import { getPaymentStatus, type PaymentStatusResult } from "../lib/api";
 import { whatsappSupport } from "../lib/contact";
@@ -87,9 +87,12 @@ export default function PaymentResult() {
         {outcome === "pending" && !gaveUp ? (
           <ActivityIndicator size="large" color={colors.amber} />
         ) : (
-          <PopInView key={outcome}>
-            <Ionicons name={c.icon} size={72} color={color} />
-          </PopInView>
+          <View style={{ alignItems: "center", justifyContent: "center" }}>
+            <CelebrationBurst active={outcome === "success"} />
+            <PopInView key={outcome}>
+              <Ionicons name={c.icon} size={72} color={color} />
+            </PopInView>
+          </View>
         )}
         <FadeInView delay={90} style={{ alignItems: "center", gap: 6 }}>
           <Text style={s.h1}>{gaveUp && outcome === "pending" ? "Still confirming" : c.title}</Text>
