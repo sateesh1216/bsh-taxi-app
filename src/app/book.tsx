@@ -62,7 +62,7 @@ export default function Book() {
     return 1;
   });
   const [busy, setBusy] = useState<"enquiry" | "pay" | null>(null);
-  const [paymentChoice, setPaymentChoice] = useState<"advance" | "full">("advance");
+  const [paymentChoice, setPaymentChoice] = useState<"advance" | "full">("full");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedPlaces>({ home: "", office: "" });
 
@@ -262,6 +262,21 @@ export default function Book() {
                 <>
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityState={{ selected: paymentChoice === "full" }}
+                    onPress={() => setPaymentChoice("full")}
+                    style={{ flex: 1, minWidth: 140 }}
+                  >
+                    <GlassCard style={[s.paymentOption, paymentChoice === "full" && s.payOption]}>
+                      <View style={s.paymentOptionHeading}>
+                        <Ionicons name="card-outline" size={17} color={colors.amber} />
+                        <Text style={s.paymentOptionTitle}>Pay Full</Text>
+                      </View>
+                      <Text style={s.paymentOptionText}>{formatCurrency(fare)} securely online now.</Text>
+                      {paymentChoice === "full" && <Text style={s.paymentSelected}>Selected</Text>}
+                    </GlassCard>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
                     accessibilityState={{ selected: paymentChoice === "advance" }}
                     onPress={() => setPaymentChoice("advance")}
                     style={{ flex: 1, minWidth: 140 }}
@@ -275,21 +290,6 @@ export default function Book() {
                         {formatCurrency(Math.round(fare * 0.25))} now · Balance {formatCurrency(fare - Math.round(fare * 0.25))} later
                       </Text>
                       {paymentChoice === "advance" && <Text style={s.paymentSelected}>Selected</Text>}
-                    </GlassCard>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: paymentChoice === "full" }}
-                    onPress={() => setPaymentChoice("full")}
-                    style={{ flex: 1, minWidth: 140 }}
-                  >
-                    <GlassCard style={[s.paymentOption, paymentChoice === "full" && s.payOption]}>
-                      <View style={s.paymentOptionHeading}>
-                        <Ionicons name="card-outline" size={17} color={colors.amber} />
-                        <Text style={s.paymentOptionTitle}>Pay Full</Text>
-                      </View>
-                      <Text style={s.paymentOptionText}>{formatCurrency(fare)} securely online now.</Text>
-                      {paymentChoice === "full" && <Text style={s.paymentSelected}>Selected</Text>}
                     </GlassCard>
                   </Pressable>
                 </>
