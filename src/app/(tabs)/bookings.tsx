@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -7,8 +7,8 @@ import { Screen } from "../../components/Screen";
 import { GlassCard } from "../../components/GlassCard";
 import { Button } from "../../components/Button";
 import { FadeInView, ScalePressable } from "../../components/Motion";
-import { cacheBookings, listEnquiries, type SavedEnquiry } from "../../lib/storage";
-import { listMyBookings } from "../../lib/api";
+import { cacheBookings, filterVisibleBookings, hideBookingKeys, listEnquiries, removeEnquiry, type SavedEnquiry } from "../../lib/storage";
+import { ApiError, deleteMyBooking, listMyBookings } from "../../lib/api";
 import { PAYMENT_LABEL, statusLabel, toSaved } from "../../lib/bookings";
 import { formatCurrency } from "../../lib/booking";
 import { useT } from "../../lib/i18n";
@@ -21,21 +21,63 @@ export default function Bookings() {
   const [items, setItems] = useState<SavedEnquiry[]>([]);
   const [synced, setSynced] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const { user } = useAuth();
 
   // Signed in: the real list comes from the server (status, driver, payments update live).
   // The saved copy is shown first so the screen is never empty while loading or offline.
   const load = useCallback(async () => {
-    setItems(await listEnquiries());
+    setItems(await filterVisibleBookings(await listEnquiries()));
     if (!user) { setSynced(false); setOffline(false); return; }
     try {
-      const fresh = (await listMyBookings()).map(toSaved);
+      const fresh = await filterVisibleBookings((await listMyBookings()).map(toSaved));
       await cacheBookings(fresh);
       setItems(fresh); setSynced(true); setOffline(false);
     } catch {
       setSynced(false); setOffline(true);
     }
   }, [user]);
+
+  const remove = async (e: SavedEnquiry, key: string) => {
+    setDeletingKey(key);
+    try {
+      let localOnly = false;
+      if (user && e.id) {
+        try {
+          await deleteMyBooking(e.id);
+        } catch (err) {
+          // If the backend doesn't expose DELETE /api/enquiries/my/:id yet, remove & hide it on this device.
+          if (err instanceof ApiError && (err.status === 404 || err.status === 405 || err.status === 501)) {
+            localOnly = true;
+            await hideBookingKeys([e.id, e.number]);
+          } else {
+            Alert.alert("Could not delete", err instanceof ApiError ? err.message : "Please try again.");
+            return;
+          }
+        }
+      }
+      await removeEnquiry(e.number, e.id);
+      setItems((prev) => prev.filter((item) => (e.id ? item.id !== e.id : item.number !== e.number)));
+      if (localOnly) {
+        Alert.alert("Removed from app", "This booking was removed from your device.");
+      }
+    } finally {
+      setDeletingKey(null);
+    }
+  };
+
+  const confirmDelete = (e: SavedEnquiry, key: string) => {
+    const label = e.title || "this booking";
+    const num = e.number && !e.number.startsWith("local-") ? ` (No. ${e.number})` : "";
+    Alert.alert(
+      "Delete booking?",
+      `Are you sure you want to delete ${label}${num}? This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => { void remove(e, key); } },
+      ],
+    );
+  };
 
   useFocusEffect(useCallback(() => {
     void load();
@@ -142,6 +184,20 @@ export default function Bookings() {
                   <View style={s.actions}>
                     <Button label="View details" variant="glass" onPress={() => open(e)} style={{ flex: 1, minHeight: 44 }} />
                     <Button label="Book again" variant="primary" onPress={() => router.push({ pathname: "/book", params: { rebook: num } })} style={{ flex: 1, minHeight: 44 }} />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete booking ${num || e?.title || ""}`.trim()}
+                      disabled={deletingKey !== null}
+                      onPress={() => confirmDelete(e, key)}
+                      hitSlop={4}
+                      style={({ pressed }) => [s.deleteBtn, deletingKey === key && { opacity: 0.7 }, pressed && { opacity: 0.75 }]}
+                    >
+                      {deletingKey === key ? (
+                        <ActivityIndicator size="small" color={colors.danger} />
+                      ) : (
+                        <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                      )}
+                    </Pressable>
                   </View>
                 </GlassCard>
                 </ScalePressable>
@@ -198,5 +254,15 @@ const s = StyleSheet.create({
   chip: { fontFamily: fonts.bold, fontSize: 11, color: colors.royalBlue, backgroundColor: "#EBF3FF", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, overflow: "hidden" },
   chipGood: { color: colors.success, backgroundColor: "#E8F8F0" },
   chipBad: { color: colors.danger, backgroundColor: "#FEF3F2" },
-  actions: { flexDirection: "row", gap: 8, marginTop: 2 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
+  deleteBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#FEF3F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

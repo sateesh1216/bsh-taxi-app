@@ -21,6 +21,7 @@ export interface SavedEnquiry {
 }
 
 const BASE = "bsh_enquiries_v1"; // guest data keeps the old key, accounts get BASE:uid
+const HIDDEN_BASE = "bsh_hidden_bookings_v1"; // server bookings removed from this phone when backend delete is unavailable
 
 function normalizeEnquiry(raw: unknown): SavedEnquiry | null {
   if (!raw || typeof raw !== "object") return null;
@@ -76,6 +77,38 @@ export async function cacheBookings(items: SavedEnquiry[]) {
 export async function getEnquiry(number: string) {
   const key = String(number ?? "");
   return (await listEnquiries()).find((e) => e.number === key) ?? null;
+}
+
+/** Remove a booking from this phone's saved list. */
+export async function removeEnquiry(number: string, id?: string) {
+  const numKey = String(number ?? "");
+  const all = await listEnquiries();
+  const next = all.filter((e) => (numKey ? e.number !== numKey : true) && (id ? e.id !== id : true));
+  await AsyncStorage.setItem(scopedKey(BASE), JSON.stringify(next));
+}
+
+export async function getHiddenBookingKeys(): Promise<Set<string>> {
+  try {
+    const raw = await AsyncStorage.getItem(scopedKey(HIDDEN_BASE));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed.map((x) => String(x)) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export async function hideBookingKeys(keys: (string | undefined)[]) {
+  const clean = keys.map((k) => (k ? String(k).trim() : "")).filter(Boolean);
+  if (clean.length === 0) return;
+  const set = await getHiddenBookingKeys();
+  for (const k of clean) set.add(k);
+  await AsyncStorage.setItem(scopedKey(HIDDEN_BASE), JSON.stringify([...set].slice(-200)));
+}
+
+export async function filterVisibleBookings(items: SavedEnquiry[]): Promise<SavedEnquiry[]> {
+  const hidden = await getHiddenBookingKeys();
+  if (hidden.size === 0) return items;
+  return items.filter((e) => !(e.id && hidden.has(e.id)) && !(e.number && hidden.has(e.number)));
 }
 
 /** After sign-in: move bookings made as a guest on this phone into the account's local list. */

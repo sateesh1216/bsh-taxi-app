@@ -21,6 +21,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
+import { HomeUpdatePrompt } from "../../components/HomeUpdatePrompt";
 import { FadeInView, RadarPulse, ScalePressable, ShimmerOverlay, TaxiRouteMotion } from "../../components/Motion";
 import { callSupport, whatsappSupport } from "../../lib/contact";
 import { LOCAL_FARES, TOUR_FARES, TOUR_PACKAGES, type TourId } from "../../data/catalog";
@@ -184,6 +185,7 @@ export default function Home() {
   const [saved, setSaved] = useState<SavedPlaces>({ home: "", office: "" });
   const [last, setLast] = useState<SavedEnquiry | null>(null);
   const [offerPopup, setOfferPopup] = useState<ActiveOffer | null>(null);
+  const [updateVisible, setUpdateVisible] = useState(false);
   const [pickupText, setPickupText] = useState("");
   const [dropText, setDropText] = useState("");
   const [activeField, setActiveField] = useState<"pickup" | "drop" | null>(null);
@@ -1164,7 +1166,9 @@ export default function Home() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <Modal visible={!!offerPopup} transparent animationType="fade" onRequestClose={dismissOffer}>
+      <HomeUpdatePrompt onVisibilityChange={setUpdateVisible} />
+
+      <Modal visible={!!offerPopup && !updateVisible} transparent animationType="fade" onRequestClose={dismissOffer}>
         <View style={s.offerOverlay}>
           <View style={s.offerModal}>
             <Pressable style={s.offerClose} onPress={dismissOffer}>

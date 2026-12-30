@@ -328,6 +328,9 @@ export async function listMyBookings(): Promise<BackendBooking[]> {
 /** GET /api/enquiries/my/:id */
 export const getMyBooking = (id: string) => request<BookingDetails>(`/enquiries/my/${encodeURIComponent(id)}`, { auth: "required" });
 
+/** DELETE /api/enquiries/my/:id */
+export const deleteMyBooking = (id: string) => request<unknown>(`/enquiries/my/${encodeURIComponent(id)}`, { method: "DELETE", auth: "required" });
+
 export interface PayBookingResult {
   payment: { id: string; merchant_txn_id: string; amount: number; kind: string };
   checkoutUrl: string;

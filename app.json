@@ -44,6 +44,15 @@
     ],
     "scheme": "bshtaxi",
     "backgroundColor": "#060F24",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/3f618ea3-5570-44ef-b27e-5e231360aed0",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "extra": {
       "router": {
         "asyncRoutes": {

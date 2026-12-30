@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -9,7 +9,8 @@ import { GlassCard } from "../components/GlassCard";
 import { Button } from "../components/Button";
 import { RadarPulse, TaxiRouteMotion } from "../components/Motion";
 import { Rows } from "../components/Rows";
-import { ApiError, getMyBooking, payForBooking, type BookingDetails } from "../lib/api";
+import { ApiError, deleteMyBooking, getMyBooking, payForBooking, type BookingDetails } from "../lib/api";
+import { hideBookingKeys, removeEnquiry } from "../lib/storage";
 import { bookingRows, num, PAYMENT_LABEL, serviceTitle, statusLabel } from "../lib/bookings";
 import { formatCurrency } from "../lib/booking";
 import { callSupport, whatsappSupport } from "../lib/contact";
@@ -25,6 +26,7 @@ export default function BookingDetailsScreen() {
   const [data, setData] = useState<BookingDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState<"advance" | "full" | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     if (!bookingId) return;
@@ -55,6 +57,47 @@ export default function BookingDetailsScreen() {
     } finally {
       setPaying(null);
     }
+  }
+
+  async function removeBooking() {
+    if (!data) return;
+    const enquiryNum = String(data.enquiry.enquiry_number ?? "");
+    setDeleting(true);
+    setError(null);
+    try {
+      let localOnly = false;
+      try {
+        await deleteMyBooking(bookingId);
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 404 || err.status === 405 || err.status === 501)) {
+          localOnly = true;
+          await hideBookingKeys([bookingId, enquiryNum]);
+        } else {
+          setError(err instanceof ApiError ? err.message : "Could not delete this booking. Please try again.");
+          return;
+        }
+      }
+      await removeEnquiry(enquiryNum, bookingId);
+      if (localOnly) {
+        Alert.alert("Removed from app", "This booking was removed from your device.");
+      }
+      if (router.canGoBack()) router.back();
+      else router.replace("/bookings");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function confirmDelete() {
+    if (!data) return;
+    Alert.alert(
+      "Delete booking?",
+      `Are you sure you want to delete ${serviceTitle(data.enquiry)} (No. ${String(data.enquiry.enquiry_number)})? This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => { void removeBooking(); } },
+      ],
+    );
   }
 
   if (!data) {
@@ -177,6 +220,20 @@ export default function BookingDetailsScreen() {
       <View style={{ gap: 10, marginTop: 12 }}>
         <Button label="Call us" variant="primary" onPress={callSupport} />
         <Button label="WhatsApp us" variant="success" onPress={() => whatsappSupport(`Hi BSH Taxi Services, I need help with my booking (Enquiry no: ${b.enquiry_number}).`)} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete booking"
+          disabled={deleting}
+          onPress={confirmDelete}
+          style={({ pressed }) => [s.deleteBtn, deleting && { opacity: 0.7 }, pressed && { opacity: 0.8 }]}
+        >
+          {deleting ? (
+            <ActivityIndicator size="small" color={colors.danger} />
+          ) : (
+            <Ionicons name="trash-outline" size={18} color={colors.danger} />
+          )}
+          <Text style={s.deleteText}>{deleting ? "Deleting…" : "Delete booking"}</Text>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -208,4 +265,16 @@ const s = StyleSheet.create({
   payMeta: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   invoiceBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 20, backgroundColor: "#EBF3FF" },
   invoiceText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.royalBlue },
+  deleteBtn: {
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#FEF3F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  deleteText: { fontFamily: fonts.bold, fontSize: 14.5, color: colors.danger },
 });
