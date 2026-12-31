@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
+import { ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardSafeScrollView } from "./KeyboardSafeView";
 import { colors, space } from "../theme/colors";
 
 type Props = { children: ReactNode; scroll?: boolean; bottomPad?: number; style?: ViewStyle; scrollKey?: number; padded?: boolean };
@@ -18,11 +19,9 @@ export function Screen({ children, scroll = true, bottomPad = 28, style, scrollK
       <View pointerEvents="none" style={styles.glowTop} />
       <View pointerEvents="none" style={styles.glowBottom} />
       {scroll ? (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <ScrollView ref={ref} contentContainerStyle={[pad, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
-        </KeyboardAvoidingView>
+        <KeyboardSafeScrollView scrollRef={ref} contentContainerStyle={[pad, style]} showsVerticalScrollIndicator={false}>
+          {children}
+        </KeyboardSafeScrollView>
       ) : (
         <View style={[{ flex: 1 }, pad, style]}>{children}</View>
       )}

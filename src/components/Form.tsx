@@ -3,6 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { GlassCard } from "./GlassCard";
+import { useKeyboardScroll } from "./KeyboardSafeView";
 import { colors } from "../theme/colors";
 import { fonts } from "../theme/fonts";
 
@@ -14,6 +15,7 @@ type FieldProps = { label: string; value: string; onChangeText: (t: string) => v
 
 export function Field({ label, value, onChangeText, placeholder, keyboardType, autoCapitalize = "words", secure }: FieldProps) {
   const [hidden, setHidden] = useState(true);
+  const { scrollFocusedIntoView } = useKeyboardScroll();
   return (
     <View style={{ gap: 6 }}>
       <Label>{label}</Label>
@@ -23,6 +25,7 @@ export function Field({ label, value, onChangeText, placeholder, keyboardType, a
             accessibilityLabel={label}
             value={value}
             onChangeText={onChangeText}
+            onFocus={() => scrollFocusedIntoView(100)}
             placeholder={placeholder}
             placeholderTextColor="#94A3B8"
             keyboardType={keyboardType}

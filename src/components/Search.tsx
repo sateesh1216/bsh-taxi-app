@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { GlassCard } from "./GlassCard";
+import { useKeyboardScroll } from "./KeyboardSafeView";
 import { Label } from "./Form";
 import { searchSite } from "../lib/search";
 import { useT } from "../lib/i18n";
@@ -61,6 +62,7 @@ export function LocationField({ label, value, onChangeText, placeholder, popular
   const [failed, setFailed] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
   const [locError, setLocError] = useState("");
+  const { scrollFocusedIntoView } = useKeyboardScroll();
   const skip = useRef(false);
   const reqId = useRef(0);
 
@@ -97,7 +99,7 @@ export function LocationField({ label, value, onChangeText, placeholder, popular
     <View style={{ gap: 6 }}>
       <Label>{label}</Label>
       <GlassCard r={14}>
-        <TextInput accessibilityLabel={label} value={value} onChangeText={(t) => { onChangeText(t); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 200)} placeholder={placeholder} placeholderTextColor="#98A2B3" style={s.field} autoCapitalize="words" />
+        <TextInput accessibilityLabel={label} value={value} onChangeText={(t) => { onChangeText(t); setOpen(true); }} onFocus={() => { setOpen(true); scrollFocusedIntoView(150); }} onBlur={() => setTimeout(() => setOpen(false), 200)} placeholder={placeholder} placeholderTextColor="#98A2B3" style={s.field} autoCapitalize="words" />
       </GlassCard>
       <Pressable accessibilityRole="button" disabled={locBusy} onPress={async () => {
         setLocError(""); setLocBusy(true);

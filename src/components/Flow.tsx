@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Keyboard, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../theme/colors";
 import { fonts } from "../theme/fonts";
@@ -40,6 +40,21 @@ export function Stepper({ step, labels, dark = false }: { step: number; labels: 
 /** Clean elevated action bar at the bottom of the booking flow. */
 export function BottomBar({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const [kbOpen, setKbOpen] = useState(false);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const s1 = Keyboard.addListener(showEvent, () => setKbOpen(true));
+    const s2 = Keyboard.addListener(hideEvent, () => setKbOpen(false));
+    return () => {
+      s1.remove();
+      s2.remove();
+    };
+  }, []);
+
+  if (kbOpen) return null;
+
   return (
     <View style={[s.bar2, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={s.row}>{children}</View>

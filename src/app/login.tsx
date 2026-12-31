@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../components/Button";
+import { KeyboardSafeScrollView } from "../components/KeyboardSafeView";
 import { FadeInView } from "../components/Motion";
 import { Field, Segmented } from "../components/Form";
 import { AuthError, useAuth, validatePassword } from "../lib/auth";
@@ -85,8 +86,7 @@ export default function Login() {
 
   return (
     <View style={s.root}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <KeyboardSafeScrollView contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* ---------- Top Deep Navy Scenic Hero ---------- */}
           <View style={s.heroContainer}>
             <ImageBackground source={HERO_IMAGE} style={s.heroBg} resizeMode="cover">
@@ -230,8 +230,7 @@ export default function Login() {
               <Button label={REQUIRE_LOGIN ? t("back") : t("continue_guest")} variant="glass" onPress={done} />
             </View>
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeScrollView>
     </View>
   );
 }

@@ -1,11 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as Location from "expo-location";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import {
   Animated,
   Image,
   ImageBackground,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -22,6 +21,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
 import { HomeUpdatePrompt } from "../../components/HomeUpdatePrompt";
+import { KeyboardSafeScrollView } from "../../components/KeyboardSafeView";
 import { FadeInView, RadarPulse, ScalePressable, ShimmerOverlay, TaxiRouteMotion } from "../../components/Motion";
 import { callSupport, whatsappSupport } from "../../lib/contact";
 import { LOCAL_FARES, TOUR_FARES, TOUR_PACKAGES, type TourId } from "../../data/catalog";
@@ -196,6 +196,7 @@ export default function Home() {
   const [locError, setLocError] = useState("");
   const swapAnim = useRef(new Animated.Value(0)).current;
   const swapTurns = useRef(0);
+  const homeScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useFocusEffect(useCallback(() => {
     getSavedPlaces().then(setSaved);
@@ -407,12 +408,12 @@ export default function Home() {
 
   return (
     <View style={s.root}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          contentContainerStyle={s.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardSafeScrollView
+        scrollRef={homeScrollRef}
+        contentContainerStyle={s.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
           {/* ---------- Top Deep Navy Scenic Hero ---------- */}
           <View style={s.heroContainer}>
             <ImageBackground source={HERO_IMAGE} style={s.heroBg} imageStyle={s.heroBgImage} resizeMode="cover">
@@ -498,7 +499,10 @@ export default function Home() {
                       <Text style={s.inputLabel}>{t("lbl_pickup")}</Text>
                       <TextInput
                         value={pickupText}
-                        onFocus={() => setActiveField("pickup")}
+                        onFocus={() => {
+                          setActiveField("pickup");
+                          setTimeout(() => homeScrollRef.current?.scrollTo({ y: 170, animated: true }), 140);
+                        }}
                         onChangeText={(val) => {
                           setPickupText(val);
                           setActiveField("pickup");
@@ -533,7 +537,10 @@ export default function Home() {
                       <Text style={s.inputLabel}>Destination / Tour</Text>
                       <TextInput
                         value={dropText}
-                        onFocus={() => setActiveField("drop")}
+                        onFocus={() => {
+                          setActiveField("drop");
+                          setTimeout(() => homeScrollRef.current?.scrollTo({ y: 170, animated: true }), 140);
+                        }}
                         onChangeText={(val) => {
                           setDropText(val);
                           setSelectedDeal(null);
@@ -1163,8 +1170,7 @@ export default function Home() {
               </Pressable>
             </View>
           </LinearGradient>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeScrollView>
 
       <HomeUpdatePrompt onVisibilityChange={setUpdateVisible} />
 
