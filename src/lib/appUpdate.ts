@@ -1,14 +1,19 @@
+import { requireOptionalNativeModule } from "expo";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Linking, Platform } from "react-native";
 import { API_BASE, COMPANY_KEY } from "./api";
 
-const ANDROID_PACKAGE = Constants.expoConfig?.android?.package || "com.bshtaxiservices.app";
-const DEFAULT_PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
+export const ANDROID_PACKAGE = Constants.expoConfig?.android?.package || "com.bshtaxiservices.app";
+export const DEFAULT_PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
+const PLAY_STORE_MARKET_URL = `market://details?id=${ANDROID_PACKAGE}`;
 
 export type StoreUpdateInfo = {
   currentVersion: string;
   latestVersion: string;
+  /** True when latestVersion is an Android versionCode from Google Play rather than a semver string. */
+  isVersionCode?: boolean;
+  source?: "backend" | "play_store";
   forceUpdate: boolean;
   title: string;
   message: string;
@@ -110,12 +115,58 @@ function getCheckUrl(currentVersion: string): string {
 }
 
 /**
- * Checks the configured backend / JSON endpoint for a newer store/APK version.
- * Returns null when up to date, offline, or when the endpoint is not configured yet.
+ * Checks Google Play directly via Play Core In-App Updates API (Android standalone builds).
+ * Safely returns null in Expo Go, web, emulators without Play Store, or sideloaded APKs.
+ */
+export async function checkPlayStoreUpdate(): Promise<StoreUpdateInfo | null> {
+  if (Platform.OS !== "android" || Constants.appOwnership === "expo") return null;
+  if (!requireOptionalNativeModule("ExpoInAppUpdates")) return null;
+
+  try {
+    const ExpoInAppUpdates = await import("expo-in-app-updates");
+    const info = await ExpoInAppUpdates.checkForUpdate();
+    if (!info?.updateAvailable) return null;
+
+    const currentVersion = getCurrentAppVersion();
+    const forceUpdate = typeof info.serverPriority === "number" && info.serverPriority >= 4;
+
+    return {
+      currentVersion,
+      latestVersion: info.storeVersion ? String(info.storeVersion) : "",
+      isVersionCode: true,
+      source: "play_store",
+      forceUpdate,
+      title: forceUpdate ? "Update Required" : "New Update Available",
+      message: forceUpdate
+        ? "A new version of BSH Taxi Services is required on the Google Play Store to continue booking rides."
+        : "A new version of BSH Taxi Services is available on the Google Play Store with improvements and fixes.",
+      releaseNotes: [],
+      storeUrl: DEFAULT_PLAY_STORE_URL,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks for a newer store/APK version:
+ * 1. Backend / configured JSON endpoint (supports release notes, semver & force update).
+ * 2. Official Google Play Store check on Android via Play Core In-App Updates.
+ * Returns null when up to date, offline, or unavailable.
  */
 export async function checkStoreUpdate(): Promise<StoreUpdateInfo | null> {
   if (Platform.OS === "web") return null;
 
+  const backendInfo = await checkBackendStoreUpdate();
+  if (backendInfo) return backendInfo;
+
+  if (Platform.OS === "android") {
+    return checkPlayStoreUpdate();
+  }
+  return null;
+}
+
+async function checkBackendStoreUpdate(): Promise<StoreUpdateInfo | null> {
   const currentVersion = getCurrentAppVersion();
   const url = getCheckUrl(currentVersion);
   const controller = new AbortController();
@@ -159,6 +210,7 @@ export async function checkStoreUpdate(): Promise<StoreUpdateInfo | null> {
     return {
       currentVersion,
       latestVersion,
+      source: "backend",
       forceUpdate,
       title: (cfg.title || "").trim() || (forceUpdate ? "Update Required" : "New Update Available"),
       message:
@@ -176,11 +228,42 @@ export async function checkStoreUpdate(): Promise<StoreUpdateInfo | null> {
   }
 }
 
+function extractAndroidPackageId(url: string): string | null {
+  const match = /[?&]id=([A-Za-z0-9._]+)/.exec(url);
+  return match?.[1] ?? null;
+}
+
+/**
+ * Opens the Google Play Store app directly to our app page on Android
+ * (falling back to the Play Store HTTPS URL if the Play Store app isn't available).
+ */
 export async function openUpdateUrl(url: string): Promise<boolean> {
+  if (Platform.OS === "android") {
+    const isPlayStore =
+      !url ||
+      /^market:\/\//i.test(url) ||
+      /play\.google\.com\/store\/apps\/details/i.test(url);
+
+    if (isPlayStore) {
+      const pkg = extractAndroidPackageId(url) || ANDROID_PACKAGE;
+      const marketUrl = pkg === ANDROID_PACKAGE ? PLAY_STORE_MARKET_URL : `market://details?id=${pkg}`;
+      const webUrl = pkg === ANDROID_PACKAGE ? DEFAULT_PLAY_STORE_URL : `https://play.google.com/store/apps/details?id=${pkg}`;
+      try {
+        await Linking.openURL(marketUrl);
+        return true;
+      } catch {
+        try {
+          await Linking.openURL(webUrl);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+    }
+  }
+
   if (!url) return false;
   try {
-    const supported = await Linking.canOpenURL(url);
-    if (!supported) return false;
     await Linking.openURL(url);
     return true;
   } catch {

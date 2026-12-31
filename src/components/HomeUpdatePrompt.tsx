@@ -60,9 +60,10 @@ export function HomeUpdatePrompt({ onVisibilityChange }: Props) {
     return () => sub.remove();
   }, [runCheck]);
 
+  const storeKey = storeInfo ? storeInfo.latestVersion || "play_store" : null;
   const showStore =
     Boolean(storeInfo) &&
-    (storeInfo!.forceUpdate || dismissedStoreVersion !== storeInfo!.latestVersion);
+    (storeInfo!.forceUpdate || dismissedStoreVersion !== storeKey);
 
   const otaReady = Updates.isEnabled && !__DEV__ && (isUpdatePending || isUpdateAvailable);
   const showOta = !showStore && otaReady && !otaDismissed;
@@ -89,7 +90,7 @@ export function HomeUpdatePrompt({ onVisibilityChange }: Props) {
   const handleStoreDismiss = () => {
     if (!storeInfo || storeInfo.forceUpdate) return;
     setError("");
-    setDismissedStoreVersion(storeInfo.latestVersion);
+    setDismissedStoreVersion(storeInfo.latestVersion || "play_store");
   };
 
   const handleOtaUpdate = async () => {

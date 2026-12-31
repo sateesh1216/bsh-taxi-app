@@ -1,4 +1,4 @@
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import type { StoreUpdateInfo } from "../lib/appUpdate";
@@ -93,11 +93,20 @@ export function UpdateModal(props: UpdateModalProps) {
             <Text style={s.heroTitle}>{title}</Text>
 
             {isStore ? (
-              <View style={s.versionPill}>
-                <Text style={s.versionText}>v{props.info.currentVersion}</Text>
-                <Ionicons name="arrow-forward" size={12} color={colors.gold} />
-                <Text style={[s.versionText, s.versionNew]}>v{props.info.latestVersion}</Text>
-              </View>
+              props.info.isVersionCode || !props.info.latestVersion ? (
+                <View style={s.versionPill}>
+                  <Ionicons name="logo-google-playstore" size={13} color={colors.gold} />
+                  <Text style={[s.versionText, s.versionNew]}>
+                    New version on Google Play
+                  </Text>
+                </View>
+              ) : (
+                <View style={s.versionPill}>
+                  <Text style={s.versionText}>v{props.info.currentVersion}</Text>
+                  <Ionicons name="arrow-forward" size={12} color={colors.gold} />
+                  <Text style={[s.versionText, s.versionNew]}>v{props.info.latestVersion}</Text>
+                </View>
+              )
             ) : (
               <View style={s.versionPill}>
                 <Ionicons name="checkmark-circle" size={13} color={colors.gold} />
@@ -140,7 +149,7 @@ export function UpdateModal(props: UpdateModalProps) {
                 <ActivityIndicator size="small" color={colors.deepNavy} />
               ) : (
                 <Ionicons
-                  name={isStore ? "download-outline" : "refresh"}
+                  name={isStore ? (Platform.OS === "android" ? "logo-google-playstore" : "download-outline") : "refresh"}
                   size={18}
                   color={colors.deepNavy}
                 />
