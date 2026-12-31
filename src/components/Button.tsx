@@ -72,11 +72,11 @@ export function Button({ label, onPress, variant = "primary", style, disabled }:
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 50, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, overflow: "hidden" },
+  base: { minHeight: 50, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 8, overflow: "hidden" },
   glass: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: colors.glassBorder },
   outline: { backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: colors.royalBlue },
   fleet: { borderWidth: 1, borderColor: "#C7DAFF" },
   gold: { shadowColor: colors.gold, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 3 },
   success: { shadowColor: colors.success, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 6, elevation: 2 },
-  text: { fontFamily: fonts.bold, fontSize: 15 },
+  text: { fontFamily: fonts.bold, fontSize: 14.5, textAlign: "center" },
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -159,17 +159,23 @@ export default function Book() {
       const res = await startPayNow({
         ...buildPayNow(d, account, routeQuote?.planA),
         payment_type: paymentChoice,
-        advance_percentage: paymentChoice === "advance" ? 25 : undefined,
+        ...(paymentChoice === "advance" ? { advance_percentage: 25 as const } : {}),
       });
-      if (!/^https?:\/\//i.test(res.redirectUrl || "")) throw new ApiError("Could not open the payment page. Please try again.");
+      const payUrl = (res?.redirectUrl || res?.checkoutUrl || "").trim();
+      if (!/^https?:\/\//i.test(payUrl)) throw new ApiError("Could not open the payment page. Please try again.");
       const rawNum = res.enquiry?.enquiry_number ?? (res as unknown as { enquiry?: { id?: unknown } })?.enquiry?.id;
       const number = rawNum != null ? String(rawNum) : `local-${Date.now()}`;
-      await saveEnquiry({ number, id: (res.enquiry as { id?: string })?.id, status: "pending", title: TITLES[d.kind], rows: rows(d), fare, createdAt: new Date().toISOString(), whatsapp: whatsappMessage(d, number) });
-      await WebBrowser.openBrowserAsync(res.redirectUrl);
-      router.replace({ pathname: "/payment-result", params: { ref: res.payment.merchant_txn_id, number } });
+      await saveEnquiry({ number, id: (res.enquiry as { id?: string })?.id, status: "pending", title: TITLES[d.kind], rows: rows(d), fare, createdAt: new Date().toISOString(), whatsapp: whatsappMessage(d, number) }).catch(() => {});
+      try {
+        await WebBrowser.openBrowserAsync(payUrl);
+      } catch {
+        await Linking.openURL(payUrl);
+      }
+      router.replace({ pathname: "/payment-result", params: { ref: res.payment?.merchant_txn_id ?? "", number } });
     } catch (e) {
       if (e instanceof ApiError && e.status >= 500) {
-        setError("Payment server error. Please use Send Enquiry or Quick WhatsApp to book.");
+        const detail = e.message && e.message !== "Something went wrong. Please try again." ? ` (${e.message})` : "";
+        setError(`Payment server error${detail}. Please use Send Enquiry or Quick WhatsApp to book.`);
       } else {
         setError(e instanceof ApiError ? e.message : "Unable to start the payment. Please try again.");
       }
@@ -431,6 +437,6 @@ const s = StyleSheet.create({
   paymentOptionText: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.textMuted },
   paymentSelected: { fontFamily: fonts.bold, fontSize: 10.5, color: colors.success, marginTop: 2 },
   paymentNote: { fontFamily: fonts.body, fontSize: 11.5, lineHeight: 16, color: colors.textMuted },
-  error: { position: "absolute", top: -40, left: 0, right: 0, textAlign: "center", fontFamily: fonts.semibold, fontSize: 12.5, color: colors.danger, backgroundColor: "#FEF3F2", borderWidth: 1, borderColor: "#FECDCA", paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, overflow: "hidden" },
+  error: { position: "absolute", bottom: "100%", marginBottom: 16, left: 0, right: 0, textAlign: "center", fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 17, color: colors.danger, backgroundColor: "#FEF3F2", borderWidth: 1, borderColor: "#FECDCA", paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, overflow: "hidden" },
   terms: { fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.textMuted },
 });

@@ -63,6 +63,8 @@ interface RequestInit2 {
   body?: unknown;
   /** "required" = must be signed in, "optional" = attach the token when signed in (default), "none" = never. */
   auth?: "required" | "optional" | "none";
+  /** Retry once without Authorization if an optional-auth endpoint returns 5xx while signed in. */
+  fallbackGuestOnServerError?: boolean;
 }
 
 async function request<T>(path: string, init: RequestInit2 = {}): Promise<T> {
@@ -96,6 +98,9 @@ async function request<T>(path: string, init: RequestInit2 = {}): Promise<T> {
       }
 
       if (!res.ok || json.success === false) {
+        if (__DEV__) {
+          console.warn(`[API] ${init.method ?? "GET"} ${path} -> ${res.status}`, json.message || json.code || "");
+        }
         throw new ApiError(json.message || "Something went wrong. Please try again.", res.status, json.code);
       }
       return json.data as T;
@@ -117,7 +122,13 @@ async function request<T>(path: string, init: RequestInit2 = {}): Promise<T> {
     if (err instanceof ApiError && err.status === 401 && token && hooks) {
       const fresh = await hooks.onUnauthorized().catch(() => null);
       if (fresh) return attempt(fresh);
+      // For guest-capable endpoints (auth: "optional"), retry without a stale token
+      // instead of blocking the user with a session-expired error.
+      if (mode === "optional") return attempt(null);
       throw new ApiError("Your session expired. Please sign in again.", 401, "SESSION_EXPIRED");
+    }
+    if (err instanceof ApiError && mode === "optional" && token && (err.status === 403 || (init.fallbackGuestOnServerError && err.status >= 500))) {
+      return attempt(null);
     }
     throw err;
   }
@@ -203,6 +214,7 @@ export function startPayNow(payload: PayNowPayload) {
   return request<PayNowResult>("/payments/booking-now", {
     method: "POST",
     auth: "optional",
+    fallbackGuestOnServerError: true,
     body: { ...payload, company_key: COMPANY_KEY },
   });
 }
