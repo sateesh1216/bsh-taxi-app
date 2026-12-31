@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { ShimmerOverlay } from "./Motion";
@@ -13,9 +13,9 @@ type Props = {
   disabled?: boolean;
 };
 
-/** 50px high pill button with spring press feedback aligned with the BSH design palette. */
+/** 50px high pill button with bouncy spring press feedback and subtle shimmer sweep. */
 export function Button({ label, onPress, variant = "primary", style, disabled }: Props) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const primary = variant === "primary";
   const gold = variant === "gold";
   const success = variant === "success";
@@ -31,11 +31,11 @@ export function Button({ label, onPress, variant = "primary", style, disabled }:
       ? colors.royalBlue
       : colors.deepNavy;
 
-  const animate = (to: number) => {
+  const animate = (to: number, bouncy = false) => {
     Animated.spring(scale, {
       toValue: to,
-      friction: 7,
-      tension: 190,
+      friction: bouncy ? 5 : 7,
+      tension: bouncy ? 210 : 200,
       useNativeDriver: true,
     }).start();
   };
@@ -48,8 +48,8 @@ export function Button({ label, onPress, variant = "primary", style, disabled }:
         accessibilityState={{ disabled: !!disabled }}
         disabled={disabled}
         onPress={onPress}
-        onPressIn={() => !disabled && animate(0.97)}
-        onPressOut={() => animate(1)}
+        onPressIn={() => !disabled && animate(0.945)}
+        onPressOut={() => animate(1, true)}
         style={({ pressed }) => [
           styles.base,
           variant === "glass" && styles.glass,
@@ -61,9 +61,11 @@ export function Button({ label, onPress, variant = "primary", style, disabled }:
         ]}
       >
         {primary && <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.royalBlue }]} />}
+        {primary && !disabled && <ShimmerOverlay interval={4200} />}
         {gold && <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.gold }]} />}
-        {gold && !disabled && <ShimmerOverlay />}
+        {gold && !disabled && <ShimmerOverlay interval={3000} />}
         {success && <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.success }]} />}
+        {success && !disabled && <ShimmerOverlay interval={4600} />}
         {fleet && <LinearGradient colors={["#EBF3FF", "#DCEAFF"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
         <Text style={[styles.text, { color: textColor }]}>{label}</Text>
       </Pressable>

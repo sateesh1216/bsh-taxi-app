@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../components/Button";
 import { KeyboardSafeScrollView } from "../components/KeyboardSafeView";
-import { FadeInView } from "../components/Motion";
+import { FadeInView, LogoMotion } from "../components/Motion";
 import { Field, Segmented } from "../components/Form";
 import { AuthError, useAuth, validatePassword } from "../lib/auth";
 import { REQUIRE_LOGIN } from "../lib/authConfig";
@@ -106,12 +106,14 @@ export default function Login() {
                   >
                     <Ionicons name="chevron-back" size={21} color="#FFFFFF" />
                   </Pressable>
-                  <Image
-                    source={require("../../assets/images/logo-on-dark.webp")}
-                    style={s.logo}
-                    resizeMode="contain"
-                    accessibilityLabel="BSH Taxi Services"
-                  />
+                  <LogoMotion>
+                    <Image
+                      source={require("../../assets/images/logo-on-dark.webp")}
+                      style={s.logo}
+                      resizeMode="contain"
+                      accessibilityLabel="BSH Taxi Services"
+                    />
+                  </LogoMotion>
                   <View style={s.eyebrowPill}>
                     <Text style={s.eyebrow}>ACCOUNT</Text>
                   </View>

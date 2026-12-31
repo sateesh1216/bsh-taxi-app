@@ -11,6 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { callSupport } from "../lib/contact";
@@ -31,14 +32,14 @@ export function FloatingCallButton() {
 
   const [kbOpen, setKbOpen] = useState(false);
 
-  // Use state lazy initializers for Animated values (stable for component lifetime, clean under React Compiler lint).
   const [translate] = useState(() => new Animated.ValueXY({ x: rightX, y: initialY }));
-  const [enterScale] = useState(() => new Animated.Value(0.4));
+  const [enterScale] = useState(() => new Animated.Value(0.35));
   const [interactScale] = useState(() => new Animated.Value(1));
   const [bobY] = useState(() => new Animated.Value(0));
   const [ring1] = useState(() => new Animated.Value(0));
   const [ring2] = useState(() => new Animated.Value(0));
   const [iconWiggle] = useState(() => new Animated.Value(0));
+  const [shine] = useState(() => new Animated.Value(0));
 
   const posRef = useRef({ x: rightX, y: initialY });
   const dragStartRef = useRef({ x: rightX, y: initialY });
@@ -64,22 +65,30 @@ export function FloatingCallButton() {
     };
   }, []);
 
+  // Restart all continuous animations whenever the button is visible (including after keyboard closes).
   useEffect(() => {
-    // 1. Pop-in entrance
+    if (kbOpen) return;
+
+    enterScale.setValue(0.35);
     Animated.spring(enterScale, {
       toValue: 1,
       friction: 5,
-      tension: 110,
+      tension: 120,
       useNativeDriver: true,
     }).start();
 
-    // 2. Dual staggered sonar pulse rings
+    ring1.setValue(0);
+    ring2.setValue(0);
+    bobY.setValue(0);
+    iconWiggle.setValue(0);
+    shine.setValue(0);
+
     const makePulse = (val: Animated.Value) =>
       Animated.loop(
         Animated.sequence([
           Animated.timing(val, {
             toValue: 1,
-            duration: 2000,
+            duration: 1850,
             easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
@@ -90,20 +99,19 @@ export function FloatingCallButton() {
     const pulse1 = makePulse(ring1);
     const pulse2 = makePulse(ring2);
     pulse1.start();
-    const pulse2Timer = setTimeout(() => pulse2.start(), 950);
+    const pulse2Timer = setTimeout(() => pulse2.start(), 850);
 
-    // 3. Gentle floating hover bob
     const bob = Animated.loop(
       Animated.sequence([
         Animated.timing(bobY, {
-          toValue: -5,
-          duration: 1350,
+          toValue: -6,
+          duration: 1250,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
         Animated.timing(bobY, {
           toValue: 0,
-          duration: 1350,
+          duration: 1250,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
@@ -111,20 +119,33 @@ export function FloatingCallButton() {
     );
     bob.start();
 
-    // 4. Periodic incoming-call wiggle on the phone icon
     const wiggle = Animated.loop(
       Animated.sequence([
-        Animated.delay(2400),
-        Animated.timing(iconWiggle, { toValue: -1, duration: 65, useNativeDriver: true }),
-        Animated.timing(iconWiggle, { toValue: 1, duration: 85, useNativeDriver: true }),
-        Animated.timing(iconWiggle, { toValue: -0.85, duration: 80, useNativeDriver: true }),
-        Animated.timing(iconWiggle, { toValue: 0.85, duration: 80, useNativeDriver: true }),
-        Animated.timing(iconWiggle, { toValue: -0.45, duration: 70, useNativeDriver: true }),
-        Animated.timing(iconWiggle, { toValue: 0.45, duration: 70, useNativeDriver: true }),
-        Animated.timing(iconWiggle, { toValue: 0, duration: 65, useNativeDriver: true }),
+        Animated.delay(2000),
+        Animated.timing(iconWiggle, { toValue: -1, duration: 60, useNativeDriver: true }),
+        Animated.timing(iconWiggle, { toValue: 1, duration: 80, useNativeDriver: true }),
+        Animated.timing(iconWiggle, { toValue: -0.9, duration: 75, useNativeDriver: true }),
+        Animated.timing(iconWiggle, { toValue: 0.9, duration: 75, useNativeDriver: true }),
+        Animated.timing(iconWiggle, { toValue: -0.5, duration: 65, useNativeDriver: true }),
+        Animated.timing(iconWiggle, { toValue: 0.5, duration: 65, useNativeDriver: true }),
+        Animated.timing(iconWiggle, { toValue: 0, duration: 60, useNativeDriver: true }),
       ]),
     );
     wiggle.start();
+
+    const sheen = Animated.loop(
+      Animated.sequence([
+        Animated.delay(2600),
+        Animated.timing(shine, {
+          toValue: 1,
+          duration: 750,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(shine, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+    );
+    sheen.start();
 
     return () => {
       clearTimeout(pulse2Timer);
@@ -132,8 +153,9 @@ export function FloatingCallButton() {
       pulse2.stop();
       bob.stop();
       wiggle.stop();
+      sheen.stop();
     };
-  }, [enterScale, ring1, ring2, bobY, iconWiggle]);
+  }, [kbOpen, enterScale, ring1, ring2, bobY, iconWiggle, shine]);
 
   const [panHandlers] = useState(
     () =>
@@ -144,7 +166,7 @@ export function FloatingCallButton() {
           dragStartRef.current = posRef.current;
           movedRef.current = false;
           Animated.spring(interactScale, {
-            toValue: 1.08,
+            toValue: 1.09,
             friction: 6,
             tension: 180,
             useNativeDriver: true,
@@ -189,16 +211,17 @@ export function FloatingCallButton() {
       }).panHandlers,
   );
 
-  const ring1Scale = ring1.interpolate({ inputRange: [0, 1], outputRange: [1, 1.56] });
-  const ring1Opacity = ring1.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.48, 0] });
-  const ring2Scale = ring2.interpolate({ inputRange: [0, 1], outputRange: [1, 1.56] });
-  const ring2Opacity = ring2.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.42, 0] });
-  const iconRotate = iconWiggle.interpolate({ inputRange: [-1, 1], outputRange: ["-18deg", "18deg"] });
+  const ring1Scale = ring1.interpolate({ inputRange: [0, 1], outputRange: [1, 1.68] });
+  const ring1Opacity = ring1.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.55, 0] });
+  const ring2Scale = ring2.interpolate({ inputRange: [0, 1], outputRange: [1, 1.68] });
+  const ring2Opacity = ring2.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.45, 0] });
+  const iconRotate = iconWiggle.interpolate({ inputRange: [-1, 1], outputRange: ["-20deg", "20deg"] });
+  const shineX = shine.interpolate({ inputRange: [0, 1], outputRange: [-60, BUTTON_SIZE + 60] });
 
   const handlePressIn = () => {
     movedRef.current = false;
     Animated.spring(interactScale, {
-      toValue: 0.9,
+      toValue: 0.89,
       friction: 6,
       tension: 220,
       useNativeDriver: true,
@@ -218,44 +241,61 @@ export function FloatingCallButton() {
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      {/* Layer 1: drag & magnetic edge snap */}
       <Animated.View
         {...panHandlers}
         style={[
           styles.dragWrap,
-          {
-            transform: [
-              { translateX: translate.x },
-              { translateY: translate.y },
-              { translateY: bobY },
-              { scale: enterScale },
-              { scale: interactScale },
-            ],
-          },
+          { transform: [{ translateX: translate.x }, { translateY: translate.y }] },
         ]}
       >
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.pulseRing, { opacity: ring1Opacity, transform: [{ scale: ring1Scale }] }]}
-        />
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.pulseRing, styles.pulseRingSecondary, { opacity: ring2Opacity, transform: [{ scale: ring2Scale }] }]}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Call BSH Taxi support"
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-          onPress={() => {
-            if (!movedRef.current) callSupport();
-          }}
-          style={styles.button}
-        >
-          <Animated.View style={{ transform: [{ rotate: iconRotate }] }}>
-            <Ionicons name="call" size={20} color="#FFFFFF" />
+        {/* Layer 2: entrance pop-in & gentle float bob */}
+        <Animated.View style={[styles.fill, { transform: [{ translateY: bobY }, { scale: enterScale }] }]}>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.pulseRing, { opacity: ring1Opacity, transform: [{ scale: ring1Scale }] }]}
+          />
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.pulseRing,
+              styles.pulseRingSecondary,
+              { opacity: ring2Opacity, transform: [{ scale: ring2Scale }] },
+            ]}
+          />
+          {/* Layer 3: press squish & drag lift */}
+          <Animated.View style={[styles.fill, { transform: [{ scale: interactScale }] }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Call BSH Taxi support"
+              onPressIn={handlePressIn}
+              onPressOut={handlePressOut}
+              onPress={() => {
+                if (!movedRef.current) callSupport();
+              }}
+              style={styles.button}
+            >
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.shineBand,
+                  { transform: [{ translateX: shineX }, { skewX: "-20deg" }] },
+                ]}
+              >
+                <LinearGradient
+                  colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.42)", "rgba(255,255,255,0)"]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={StyleSheet.absoluteFill}
+                />
+              </Animated.View>
+              <Animated.View style={{ transform: [{ rotate: iconRotate }] }}>
+                <Ionicons name="call" size={20} color="#FFFFFF" />
+              </Animated.View>
+              <Text style={styles.label}>Call</Text>
+            </Pressable>
           </Animated.View>
-          <Text style={styles.label}>Call</Text>
-        </Pressable>
+        </Animated.View>
       </Animated.View>
     </View>
   );
@@ -271,6 +311,7 @@ const styles = StyleSheet.create({
     zIndex: 9999,
     elevation: 20,
   },
+  fill: { width: BUTTON_SIZE, height: BUTTON_SIZE },
   pulseRing: {
     position: "absolute",
     inset: 0,
@@ -280,18 +321,25 @@ const styles = StyleSheet.create({
   pulseRingSecondary: {
     backgroundColor: colors.royalBlue,
   },
+  shineBand: {
+    position: "absolute",
+    top: -10,
+    bottom: -10,
+    width: 26,
+  },
   button: {
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
     borderRadius: BUTTON_SIZE / 2,
     backgroundColor: colors.royalBlue,
     borderWidth: 2,
-    borderColor: "rgba(33,165,232,0.75)",
+    borderColor: "rgba(33,165,232,0.8)",
     alignItems: "center",
     justifyContent: "center",
     gap: 1,
+    overflow: "hidden",
     shadowColor: colors.deepNavy,
-    shadowOpacity: 0.34,
+    shadowOpacity: 0.36,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 10,

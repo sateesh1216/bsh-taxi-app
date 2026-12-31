@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, View, type ImageSourcePropType, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
@@ -344,7 +344,127 @@ export function CelebrationBurst({ active = true }: { active?: boolean }) {
   );
 }
 
+/** Smooth diagonal shine + pop-in entrance for the BSH brand logo. */
+export function LogoMotion({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const [scale] = useState(() => new Animated.Value(0.86));
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [translateX] = useState(() => new Animated.Value(-10));
+  const [shine] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 420,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        friction: 6,
+        tension: 110,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateX, {
+        toValue: 0,
+        duration: 460,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(3400),
+        Animated.timing(shine, {
+          toValue: 1,
+          duration: 950,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(shine, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity, scale, shine, translateX]);
+
+  const shineX = shine.interpolate({ inputRange: [0, 1], outputRange: [-90, 260] });
+
+  return (
+    <Animated.View
+      style={[
+        { opacity, transform: [{ translateX }, { scale }], overflow: "hidden" },
+        style,
+      ]}
+    >
+      {children}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.logoShine,
+          { transform: [{ translateX: shineX }, { skewX: "-20deg" }] },
+        ]}
+      >
+        <LinearGradient
+          colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.28)", "rgba(255,255,255,0)"]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/** Gentle cinematic Ken Burns zoom & drift for hero background banners. */
+export function KenBurnsImage({
+  source,
+  opacity = 1,
+}: {
+  source: ImageSourcePropType;
+  opacity?: number;
+}) {
+  const [progress] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(progress, {
+          toValue: 1,
+          duration: 9000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(progress, {
+          toValue: 0,
+          duration: 9000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [progress]);
+
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.075] });
+  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
+
+  return (
+    <Animated.Image
+      source={source}
+      resizeMode="cover"
+      style={[
+        StyleSheet.absoluteFill,
+        { opacity, transform: [{ scale }, { translateX }] },
+      ]}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
+  logoShine: { position: "absolute", top: -8, bottom: -8, width: 48 },
   shimmerBand: { position: "absolute", top: -10, bottom: -10, width: 76 },
   routeWrap: { height: 30, justifyContent: "center" },
   routeWrapDark: { opacity: 0.95 },

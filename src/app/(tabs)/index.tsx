@@ -4,7 +4,6 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import {
   Animated,
   Image,
-  ImageBackground,
   Modal,
   Platform,
   Pressable,
@@ -22,7 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
 import { HomeUpdatePrompt } from "../../components/HomeUpdatePrompt";
 import { KeyboardSafeScrollView } from "../../components/KeyboardSafeView";
-import { FadeInView, RadarPulse, ScalePressable, ShimmerOverlay, TaxiRouteMotion } from "../../components/Motion";
+import { FadeInView, KenBurnsImage, LogoMotion, PopInView, RadarPulse, ScalePressable, ShimmerOverlay, TaxiRouteMotion } from "../../components/Motion";
 import { callSupport, whatsappSupport } from "../../lib/contact";
 import { LOCAL_FARES, TOUR_FARES, TOUR_PACKAGES, type TourId } from "../../data/catalog";
 import { destinations, outstations, popularDrop, popularPickup, services, vehicleOptions } from "../../data/site";
@@ -167,10 +166,10 @@ function SectionHeader({
         </View>
       </View>
       {action && onPress ? (
-        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={s.moreBtn}>
+        <ScalePressable accessibilityLabel={action} onPress={onPress} scaleTo={0.93} style={s.moreBtn}>
           <Text style={s.more}>{action}</Text>
           <Ionicons name="chevron-forward" size={14} color={colors.royalBlue} />
-        </Pressable>
+        </ScalePressable>
       ) : null}
     </View>
   );
@@ -416,7 +415,8 @@ export default function Home() {
       >
           {/* ---------- Top Deep Navy Scenic Hero ---------- */}
           <View style={s.heroContainer}>
-            <ImageBackground source={HERO_IMAGE} style={s.heroBg} imageStyle={s.heroBgImage} resizeMode="cover">
+            <View style={[s.heroBg, { overflow: "hidden" }]}>
+              <KenBurnsImage source={HERO_IMAGE} opacity={0.92} />
               <LinearGradient
                 colors={["rgba(8,43,89,0.94)", "rgba(8,43,89,0.72)", "rgba(8,43,89,0.34)"]}
                 start={{ x: 0, y: 0.2 }}
@@ -432,42 +432,44 @@ export default function Home() {
 
               <View style={[s.heroInner, { paddingTop: insets.top + 10 }]}>
                 <View style={s.topBar}>
-                  <Image
-                    source={require("../../../assets/images/logo-on-dark.webp")}
-                    style={s.logo}
-                    resizeMode="contain"
-                    accessibilityLabel="BSH Taxi Services"
-                  />
-                  <View style={s.topActions}>
-                    <Pressable
-                      accessibilityRole="button"
+                  <LogoMotion style={{ flexShrink: 1 }}>
+                    <Image
+                      source={require("../../../assets/images/logo-on-dark.webp")}
+                      style={s.logo}
+                      resizeMode="contain"
+                      accessibilityLabel="BSH Taxi Services"
+                    />
+                  </LogoMotion>
+                  <PopInView delay={90} style={s.topActions}>
+                    <ScalePressable
                       accessibilityLabel="Offers and updates"
                       onPress={() => router.push("/offers")}
+                      scaleTo={0.9}
                       style={s.bellBtn}
                     >
                       <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
-                    </Pressable>
+                    </ScalePressable>
                     {user ? (
-                      <Pressable
-                        accessibilityRole="button"
+                      <ScalePressable
                         accessibilityLabel="Profile"
                         onPress={() => router.push("/profile")}
+                        scaleTo={0.9}
                         style={s.avatarBtn}
                       >
                         <Text style={s.avatarInitial}>{(user.name || user.email).charAt(0).toUpperCase()}</Text>
-                      </Pressable>
+                      </ScalePressable>
                     ) : (
-                      <Pressable
-                        accessibilityRole="button"
+                      <ScalePressable
                         accessibilityLabel={t("sign_in_short")}
                         onPress={() => router.push("/login")}
+                        scaleTo={0.92}
                         style={s.signInBtn}
                       >
                         <Ionicons name="person-outline" size={14} color="#FFFFFF" />
                         <Text style={s.signInText}>{t("sign_in_short")}</Text>
-                      </Pressable>
+                      </ScalePressable>
                     )}
-                  </View>
+                  </PopInView>
                 </View>
 
                 <FadeInView delay={40} distance={12}>
@@ -486,7 +488,7 @@ export default function Home() {
                   )}
                 </FadeInView>
               </View>
-            </ImageBackground>
+            </View>
 
             {/* ---------- Floating White Pickup / Destination Card ---------- */}
             <FadeInView delay={110} distance={20}>
@@ -799,88 +801,96 @@ export default function Home() {
           </View>
 
           {/* ---------- Saved Addresses ---------- */}
-          <SectionHeader
-            icon="home-outline"
-            title={t("saved_addresses_home")}
-            subtitle={t("usual_places_hint")}
-            action={t("manage")}
-            onPress={() => router.push("/profile")}
-          />
-          <View style={s.savedRow}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                saved.home
-                  ? router.push(`/book?type=local&pickup=${encodeURIComponent(saved.home)}`)
-                  : router.push("/profile")
-              }
-              style={s.savedCard}
-            >
-              <View style={s.savedLeft}>
-                <Ionicons name="home-outline" size={18} color={colors.royalBlue} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.savedTitle} numberOfLines={1}>
-                    {saved.home ? t("place_home") : t("add_home")}
-                  </Text>
-                  {saved.home ? <Text style={s.savedSub} numberOfLines={1}>{saved.home}</Text> : null}
-                </View>
+          <FadeInView delay={280} distance={14}>
+            <SectionHeader
+              icon="home-outline"
+              title={t("saved_addresses_home")}
+              subtitle={t("usual_places_hint")}
+              action={t("manage")}
+              onPress={() => router.push("/profile")}
+            />
+            <View style={s.savedRow}>
+              <View style={{ flex: 1 }}>
+                <ScalePressable
+                  onPress={() =>
+                    saved.home
+                      ? router.push(`/book?type=local&pickup=${encodeURIComponent(saved.home)}`)
+                      : router.push("/profile")
+                  }
+                  scaleTo={0.96}
+                  style={s.savedCard}
+                >
+                  <View style={s.savedLeft}>
+                    <Ionicons name="home-outline" size={18} color={colors.royalBlue} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.savedTitle} numberOfLines={1}>
+                        {saved.home ? t("place_home") : t("add_home")}
+                      </Text>
+                      {saved.home ? <Text style={s.savedSub} numberOfLines={1}>{saved.home}</Text> : null}
+                    </View>
+                  </View>
+                  <Ionicons name={saved.home ? "arrow-forward" : "add"} size={17} color={colors.deepNavy} />
+                </ScalePressable>
               </View>
-              <Ionicons name={saved.home ? "arrow-forward" : "add"} size={17} color={colors.deepNavy} />
-            </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                saved.office
-                  ? router.push(`/book?type=local&pickup=${encodeURIComponent(saved.office)}`)
-                  : router.push("/profile")
-              }
-              style={s.savedCard}
-            >
-              <View style={s.savedLeft}>
-                <Ionicons name="briefcase-outline" size={18} color={colors.royalBlue} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.savedTitle} numberOfLines={1}>
-                    {saved.office ? t("office") : t("add_office")}
-                  </Text>
-                  {saved.office ? <Text style={s.savedSub} numberOfLines={1}>{saved.office}</Text> : null}
-                </View>
+              <View style={{ flex: 1 }}>
+                <ScalePressable
+                  onPress={() =>
+                    saved.office
+                      ? router.push(`/book?type=local&pickup=${encodeURIComponent(saved.office)}`)
+                      : router.push("/profile")
+                  }
+                  scaleTo={0.96}
+                  style={s.savedCard}
+                >
+                  <View style={s.savedLeft}>
+                    <Ionicons name="briefcase-outline" size={18} color={colors.royalBlue} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.savedTitle} numberOfLines={1}>
+                        {saved.office ? t("office") : t("add_office")}
+                      </Text>
+                      {saved.office ? <Text style={s.savedSub} numberOfLines={1}>{saved.office}</Text> : null}
+                    </View>
+                  </View>
+                  <Ionicons name={saved.office ? "arrow-forward" : "add"} size={17} color={colors.deepNavy} />
+                </ScalePressable>
               </View>
-              <Ionicons name={saved.office ? "arrow-forward" : "add"} size={17} color={colors.deepNavy} />
-            </Pressable>
-          </View>
+            </View>
+          </FadeInView>
 
           {/* ---------- Popular Vizag Routes ---------- */}
-          <SectionHeader
-            icon="location-outline"
-            title={t("popular_vizag_routes")}
-            subtitle={t("quick_pickups_hint")}
-            action={t("book_ride")}
-            onPress={() => router.push("/book?type=local")}
-          />
-          <View style={s.localCard}>
-            {popularPickup.slice(0, 3).map((place, index) => (
-              <Pressable
-                key={place.primary}
-                accessibilityRole="button"
-                onPress={() => router.push(`/book?type=local&drop=${encodeURIComponent(place.fullLabel)}`)}
-                style={({ pressed }) => [
-                  s.localRow,
-                  index < 2 && s.localRowBorder,
-                  pressed && { backgroundColor: colors.homeBg },
-                ]}
-              >
-                <View style={s.localIcon}>
-                  <Ionicons name="location-outline" size={17} color={colors.royalBlue} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.localTitle}>{place.primary}</Text>
-                  <Text style={s.localMeta}>Visakhapatnam</Text>
-                </View>
-                <Ionicons name="arrow-forward" size={17} color={colors.deepNavy} />
-              </Pressable>
-            ))}
-          </View>
+          <FadeInView delay={340} distance={14}>
+            <SectionHeader
+              icon="location-outline"
+              title={t("popular_vizag_routes")}
+              subtitle={t("quick_pickups_hint")}
+              action={t("book_ride")}
+              onPress={() => router.push("/book?type=local")}
+            />
+            <View style={s.localCard}>
+              {popularPickup.slice(0, 3).map((place, index) => (
+                <Pressable
+                  key={place.primary}
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/book?type=local&drop=${encodeURIComponent(place.fullLabel)}`)}
+                  style={({ pressed }) => [
+                    s.localRow,
+                    index < 2 && s.localRowBorder,
+                    pressed && { backgroundColor: colors.homeBg },
+                  ]}
+                >
+                  <View style={s.localIcon}>
+                    <Ionicons name="location-outline" size={17} color={colors.royalBlue} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.localTitle}>{place.primary}</Text>
+                    <Text style={s.localMeta}>Visakhapatnam</Text>
+                  </View>
+                  <Ionicons name="arrow-forward" size={17} color={colors.deepNavy} />
+                </Pressable>
+              ))}
+            </View>
+          </FadeInView>
 
           {/* ---------- Continue where you left off ---------- */}
           {last ? (
@@ -1144,32 +1154,40 @@ export default function Home() {
           </ScrollView>
 
           {/* ---------- Need Help Footer Support Card ---------- */}
-          <LinearGradient
-            colors={["#FFFFFF", "#EAF2FF"]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={s.helpCard}
-          >
-            <View style={s.helpLeft}>
-              <View style={s.helpIcon}>
-                <Ionicons name="headset" size={22} color={colors.royalBlue} />
+          <FadeInView delay={400} distance={14}>
+            <LinearGradient
+              colors={["#FFFFFF", "#EAF2FF"]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={s.helpCard}
+            >
+              <View style={s.helpLeft}>
+                <View style={s.helpIcon}>
+                  <Ionicons name="headset" size={22} color={colors.royalBlue} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.helpTitle}>Need help choosing a ride?</Text>
+                  <Text style={s.helpText}>Our team is happy to help you plan your trip.</Text>
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.helpTitle}>Need help choosing a ride?</Text>
-                <Text style={s.helpText}>Our team is happy to help you plan your trip.</Text>
+              <View style={s.helpActions}>
+                <ScalePressable accessibilityLabel="Call Us" onPress={callSupport} scaleTo={0.93} style={s.callPill}>
+                  <Ionicons name="call" size={15} color={colors.royalBlue} />
+                  <Text style={s.callPillText}>Call Us</Text>
+                </ScalePressable>
+                <ScalePressable
+                  accessibilityLabel="WhatsApp"
+                  onPress={() => whatsappSupport()}
+                  scaleTo={0.93}
+                  style={[s.waPill, { overflow: "hidden" }]}
+                >
+                  <ShimmerOverlay interval={4400} />
+                  <Ionicons name="logo-whatsapp" size={16} color="#FFFFFF" />
+                  <Text style={s.waPillText}>WhatsApp</Text>
+                </ScalePressable>
               </View>
-            </View>
-            <View style={s.helpActions}>
-              <Pressable accessibilityRole="button" onPress={callSupport} style={s.callPill}>
-                <Ionicons name="call" size={15} color={colors.royalBlue} />
-                <Text style={s.callPillText}>Call Us</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => whatsappSupport()} style={s.waPill}>
-                <Ionicons name="logo-whatsapp" size={16} color="#FFFFFF" />
-                <Text style={s.waPillText}>WhatsApp</Text>
-              </Pressable>
-            </View>
-          </LinearGradient>
+            </LinearGradient>
+          </FadeInView>
       </KeyboardSafeScrollView>
 
       <HomeUpdatePrompt onVisibilityChange={setUpdateVisible} />
