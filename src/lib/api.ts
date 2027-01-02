@@ -67,6 +67,10 @@ interface RequestInit2 {
   fallbackGuestOnServerError?: boolean;
 }
 
+export async function apiRequest<T>(path: string, init: RequestInit2 = {}): Promise<T> {
+  return request<T>(path, init);
+}
+
 async function request<T>(path: string, init: RequestInit2 = {}): Promise<T> {
   const mode = init.auth ?? "optional";
   let token: string | null = null;

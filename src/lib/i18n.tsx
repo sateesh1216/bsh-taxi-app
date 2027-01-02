@@ -99,6 +99,9 @@ const en = {
   popular_locations: 'Popular Vizag locations',
   all_locations: 'All locations',
   choose_destination_hint: 'Choose a destination to start a local ride. Add your pickup address on the next screen.',
+  svc_ride_sharing: 'Ride Sharing',
+  ride_share_hint: 'Share rides & save more',
+  ride_share_new: 'New',
 };
 
 type Key = keyof typeof en;
@@ -201,6 +204,9 @@ const te: Record<Key, string> = {
   popular_locations: 'ప్రసిద్ధ విశాఖ ప్రదేశాలు',
   all_locations: 'అన్ని ప్రదేశాలు',
   choose_destination_hint: 'లోకల్ రైడ్ ప్రారంభించడానికి గమ్యస్థానం ఎంచుకోండి. తదుపరి స్క్రీన్\u200cలో పికప్ చిరునామా జోడించండి.',
+  svc_ride_sharing: 'రైడ్ షేరింగ్',
+  ride_share_hint: 'రైడ్ షేర్ చేసి ఆదా చేయండి',
+  ride_share_new: 'కొత్తది',
 };
 
 const hi: Partial<Record<keyof typeof en, string>> = {

@@ -33,24 +33,28 @@ import { useT, type Key } from "../../lib/i18n";
 import { useLightStatusBar } from "../../lib/statusBar";
 import { getSavedPlaces, type SavedPlaces } from "../../lib/prefs";
 import { listEnquiries, type SavedEnquiry } from "../../lib/storage";
+import { CreatorSummaryStrip, SharedTripCard } from "../../components/RideSharing";
+import { getMyTripsDashboard, listRideNotifications, searchSharedTrips, type SharedTrip } from "../../lib/rideSharingApi";
 import { colors } from "../../theme/colors";
 import { fonts } from "../../theme/fonts";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
 const QUICK_BOOK: {
-  type: "local" | "outstation" | "airport" | "tour";
+  type: "local" | "outstation" | "airport" | "tour" | "ride-sharing";
   key: Key;
   noteKey: Key;
   icon: Icon;
   bg: string;
   border: string;
   iconColor: string;
+  isNew?: boolean;
 }[] = [
     { type: "local", key: "svc_local", noteKey: "city_trips_hint", icon: "car-sport", bg: "#EBF3FF", border: "#D6E5FC", iconColor: colors.royalBlue },
     { type: "outstation", key: "svc_outstation", noteKey: "one_round_hint", icon: "git-branch-outline", bg: "#E8F8F0", border: "#CEF0DF", iconColor: colors.success },
     { type: "airport", key: "svc_airport", noteKey: "airport_pickup_hint", icon: "airplane", bg: "#FFF4DB", border: "#FCE5AE", iconColor: "#E89600" },
     { type: "tour", key: "svc_tours", noteKey: "local_driver_hint", icon: "map", bg: "#F1EEFF", border: "#E0DAFC", iconColor: "#5E4AE3" },
+    { type: "ride-sharing", key: "svc_ride_sharing", noteKey: "ride_share_hint", icon: "people", bg: "#E6FAF3", border: "#10B981", iconColor: "#059669", isNew: true },
   ];
 
 const OUTSTATION_IMAGES: Record<string, string> = {
@@ -68,6 +72,7 @@ const OUTSTATION_IMAGES: Record<string, string> = {
 
 const HERO_IMAGE = require("../../../assets/site/Destinations-Vizag-local-taxi-services-bshtaxiservices.webp");
 const RESUME_IMAGE = require("../../../assets/site/Our-Services-car-img-s-outstation-bshtaxiservices.webp");
+const SHARE_CAR_IMAGE = require("../../../assets/cars/Dzire-taxi-services-in-visakhapatnam-bshtaxiservices.webp");
 
 const SERVICE_FIXED: Record<string, { fare: number; href: (pickup: string, drop?: string) => string }> = {
   "local-taxi": {
@@ -193,6 +198,11 @@ export default function Home() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
   const [locError, setLocError] = useState("");
+  const [sharedTrips, setSharedTrips] = useState<SharedTrip[]>([]);
+  const [sharedUnavailable, setSharedUnavailable] = useState(false);
+  const [myCreatedTrip, setMyCreatedTrip] = useState<SharedTrip | null>(null);
+  const [myPendingCount, setMyPendingCount] = useState(0);
+  const [rideUnread, setRideUnread] = useState(0);
   const swapAnim = useRef(new Animated.Value(0)).current;
   const swapTurns = useRef(0);
   const homeScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -200,6 +210,45 @@ export default function Home() {
   useFocusEffect(useCallback(() => {
     getSavedPlaces().then(setSaved);
     listEnquiries().then((items) => setLast(items[0] ?? null));
+  }, [user]));
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    searchSharedTrips({ limit: 3 })
+      .then((list) => {
+        if (!active) return;
+        setSharedTrips(list);
+        setSharedUnavailable(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSharedTrips([]);
+        setSharedUnavailable(true);
+      });
+
+    if (user) {
+      getMyTripsDashboard()
+        .then((dash) => {
+          if (!active) return;
+          const activeCreated = dash.created.find((trip) => trip.status === "open" || trip.status === "full" || trip.status === "in_progress") ?? null;
+          setMyCreatedTrip(activeCreated);
+          setMyPendingCount(dash.stats.pending_incoming_requests);
+        })
+        .catch(() => {
+          if (!active) return;
+          setMyCreatedTrip(null);
+          setMyPendingCount(0);
+        });
+      listRideNotifications()
+        .then((res) => { if (active) setRideUnread(res.unreadCount); })
+        .catch(() => { if (active) setRideUnread(0); });
+    } else {
+      setMyCreatedTrip(null);
+      setMyPendingCount(0);
+      setRideUnread(0);
+    }
+
+    return () => { active = false; };
   }, [user]));
 
   useFocusEffect(useCallback(() => {
@@ -448,6 +497,7 @@ export default function Home() {
                       style={s.bellBtn}
                     >
                       <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
+                      {rideUnread > 0 ? <View style={s.bellDot} /> : null}
                     </ScalePressable>
                     {user ? (
                       <ScalePressable
@@ -722,6 +772,53 @@ export default function Home() {
                   </View>
                 ) : null}
 
+                {/* Travel Date Row (always visible matching screenshot) */}
+                {!(selectedDeal || typedFixedQuote) ? (
+                  <View style={s.homeDateRow}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Select travel date"
+                      onPress={() => setShowDatePicker(true)}
+                      style={s.homeDatePill}
+                    >
+                      <Ionicons name="calendar-outline" size={16} color={colors.royalBlue} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.inputLabel}>Travel Date</Text>
+                        <Text style={s.homeDateText} numberOfLines={1}>
+                          {travelDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-down" size={15} color={colors.textMuted} />
+                    </Pressable>
+                    {showDatePicker && Platform.OS === "ios" ? (
+                      <View style={s.iosDateWrap}>
+                        <DateTimePicker
+                          value={travelDate}
+                          mode="date"
+                          display="compact"
+                          themeVariant="light"
+                          minimumDate={new Date()}
+                          onChange={(_, d) => {
+                            if (d) setTravelDate(d);
+                            setShowDatePicker(false);
+                          }}
+                        />
+                      </View>
+                    ) : null}
+                    {showDatePicker && Platform.OS !== "ios" ? (
+                      <DateTimePicker
+                        value={travelDate}
+                        mode="date"
+                        minimumDate={new Date()}
+                        onChange={(e, d) => {
+                          setShowDatePicker(false);
+                          if (e.type === "set" && d) setTravelDate(d);
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
+
                 {/* Action CTA Row (shows Payment button whenever a fixed amount is matched) */}
                 {activeFare !== null ? (
                   <View style={s.ctaRow}>
@@ -783,22 +880,182 @@ export default function Home() {
             </View>
           </FadeInView>
 
-          {/* ---------- 4 Quick Service Tiles ---------- */}
+          {/* ---------- 5 Quick Service Tiles (incl. Ride Sharing) ---------- */}
           <View style={s.quickGrid}>
             {QUICK_BOOK.map((item, idx) => (
-              <FadeInView key={item.type} delay={190 + idx * 55} distance={14} style={{ flex: 1 }}>
+              <FadeInView key={item.type} delay={190 + idx * 45} distance={14} style={{ flex: 1 }}>
                 <ScalePressable
                   accessibilityLabel={t(item.key)}
-                  onPress={() => router.push(`/book?type=${item.type}`)}
-                  style={[s.quickTile, { backgroundColor: item.bg, borderColor: item.border }]}
+                  onPress={() =>
+                    item.type === "ride-sharing"
+                      ? router.push("/ride-sharing")
+                      : router.push(`/book?type=${item.type}`)
+                  }
+                  style={[
+                    s.quickTile,
+                    { backgroundColor: item.bg, borderColor: item.border },
+                    item.isNew && s.quickTileNew,
+                  ]}
                 >
-                  <Ionicons name={item.icon} size={24} color={item.iconColor} />
-                  <Text style={s.quickTitle} numberOfLines={1}>{t(item.key)}</Text>
-                  <Text style={s.quickSub} numberOfLines={3}>{t(item.noteKey)}</Text>
+                  {item.isNew ? (
+                    <View style={s.newBadge}>
+                      <Text style={s.newBadgeText}>{t("ride_share_new")}</Text>
+                    </View>
+                  ) : null}
+                  <Ionicons name={item.icon} size={22} color={item.iconColor} />
+                  <Text style={s.quickTitle} numberOfLines={2}>{t(item.key)}</Text>
+                  <Text style={s.quickSub} numberOfLines={2}>{t(item.noteKey)}</Text>
                 </ScalePressable>
               </FadeInView>
             ))}
           </View>
+
+          {/* ---------- Ride Sharing Section (Screenshot 1) ---------- */}
+          <FadeInView delay={250} distance={14}>
+            <View style={s.rideShareSection}>
+              <LinearGradient
+                colors={["#FFFFFF", "#ECF6FF"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={s.rsBanner}
+              >
+                <View style={s.rsBannerLeft}>
+                  <View style={s.rsIconBox}>
+                    <Ionicons name="people" size={22} color="#FFFFFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.rsTitle}>Ride Sharing</Text>
+                    <Text style={s.rsSubtitle}>Share your trip and save more</Text>
+                  </View>
+                </View>
+                <View style={s.rsCarWrap}>
+                  <Image source={SHARE_CAR_IMAGE} style={s.rsCarImg} resizeMode="contain" />
+                </View>
+              </LinearGradient>
+
+              <View style={s.rsActionRow}>
+                <ScalePressable
+                  accessibilityLabel="Join a Trip"
+                  onPress={() => router.push("/ride-sharing/join")}
+                  scaleTo={0.97}
+                  style={s.rsJoinCard}
+                >
+                  <View style={s.rsActionHead}>
+                    <View style={s.rsJoinIcon}>
+                      <Ionicons name="people" size={18} color={colors.royalBlue} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.rsActionTitle} numberOfLines={1}>Join a Trip</Text>
+                      <Text style={s.rsActionSub} numberOfLines={1}>Find a shared ride</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={colors.royalBlue} />
+                  </View>
+                  <View style={s.rsChipsRow}>
+                    <View style={s.rsChip}><Ionicons name="location-outline" size={10} color={colors.royalBlue} /><Text style={s.rsChipText}>Pickup</Text></View>
+                    <View style={s.rsChip}><Ionicons name="flag-outline" size={10} color={colors.royalBlue} /><Text style={s.rsChipText}>Dest</Text></View>
+                    <View style={s.rsChip}><Ionicons name="calendar-outline" size={10} color={colors.royalBlue} /><Text style={s.rsChipText}>Date</Text></View>
+                    <View style={s.rsChip}><Ionicons name="person-outline" size={10} color={colors.royalBlue} /><Text style={s.rsChipText}>Seats</Text></View>
+                    <View style={s.rsChip}><Ionicons name="wallet-outline" size={10} color={colors.royalBlue} /><Text style={s.rsChipText}>Budget</Text></View>
+                  </View>
+                </ScalePressable>
+
+                <ScalePressable
+                  accessibilityLabel="Create a Trip"
+                  onPress={() => router.push("/ride-sharing/create")}
+                  scaleTo={0.97}
+                  style={s.rsCreateCard}
+                >
+                  <View style={s.rsActionHead}>
+                    <View style={s.rsCreateIcon}>
+                      <Ionicons name="car-sport" size={18} color="#B45309" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.rsActionTitle} numberOfLines={1}>Create a Trip</Text>
+                      <Text style={s.rsActionSub} numberOfLines={1}>Start & share seats</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color="#B45309" />
+                  </View>
+                  <View style={s.rsChipsRow}>
+                    <View style={s.rsChipAmber}><Ionicons name="git-branch-outline" size={10} color="#9A6200" /><Text style={s.rsChipTextAmber}>Route</Text></View>
+                    <View style={s.rsChipAmber}><Ionicons name="time-outline" size={10} color="#9A6200" /><Text style={s.rsChipTextAmber}>Time</Text></View>
+                    <View style={s.rsChipAmber}><Ionicons name="car-outline" size={10} color="#9A6200" /><Text style={s.rsChipTextAmber}>Vehicle</Text></View>
+                    <View style={s.rsChipAmber}><Ionicons name="people-outline" size={10} color="#9A6200" /><Text style={s.rsChipTextAmber}>Seats</Text></View>
+                    <View style={s.rsChipAmber}><Ionicons name="cash-outline" size={10} color="#9A6200" /><Text style={s.rsChipTextAmber}>Fare</Text></View>
+                  </View>
+                </ScalePressable>
+              </View>
+
+              {/* Live Available Shared Trips Preview */}
+              {sharedTrips.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  {sharedTrips.slice(0, 2).map((trip) => (
+                    <SharedTripCard
+                      key={trip.id}
+                      trip={trip}
+                      compact
+                      onPress={() => router.push(`/ride-sharing/${encodeURIComponent(trip.id)}`)}
+                      onAction={() =>
+                        trip.is_owner
+                          ? router.push({ pathname: "/ride-sharing/requests", params: { tripId: trip.id } })
+                          : router.push(`/ride-sharing/${encodeURIComponent(trip.id)}`)
+                      }
+                    />
+                  ))}
+                  <Pressable onPress={() => router.push("/ride-sharing/join")} style={s.rsViewAllLink}>
+                    <Text style={s.rsViewAllText}>Browse all shared trips</Text>
+                    <Ionicons name="arrow-forward" size={13} color={colors.royalBlue} />
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={s.rsEmptyBox}>
+                  <Ionicons name={sharedUnavailable ? "cloud-offline-outline" : "car-outline"} size={18} color={colors.royalBlue} />
+                  <Text style={s.rsEmptyText}>
+                    {sharedUnavailable
+                      ? "Live shared trips will appear once the Ride Sharing backend is connected."
+                      : "No shared trips posted yet. Create the first trip or explore Ride Sharing."}
+                  </Text>
+                  <Pressable onPress={() => router.push("/ride-sharing")} hitSlop={6}>
+                    <Text style={s.rsViewAllText}>Open</Text>
+                  </Pressable>
+                </View>
+              )}
+
+              {/* My Created Trip Summary Strip */}
+              {myCreatedTrip ? (
+                <CreatorSummaryStrip
+                  tripCode={myCreatedTrip.trip_code}
+                  pendingCount={myPendingCount}
+                  remainingSeats={myCreatedTrip.available_seats}
+                  onPress={() => router.push({ pathname: "/ride-sharing/requests", params: { tripId: myCreatedTrip.id } })}
+                />
+              ) : null}
+
+              {/* Ride Sharing Unread Notifications Banner */}
+              {rideUnread > 0 ? (
+                <ScalePressable
+                  onPress={() => router.push("/ride-sharing/notifications")}
+                  style={s.rsNotifStrip}
+                >
+                  <Ionicons name="notifications" size={16} color="#9A6200" />
+                  <Text style={s.rsNotifText}>
+                    {rideUnread} new ride sharing notification{rideUnread === 1 ? "" : "s"}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={15} color="#9A6200" />
+                </ScalePressable>
+              ) : null}
+
+              <View style={s.rsFooterLinks}>
+                <Pressable onPress={() => router.push("/ride-sharing/my-trips")} style={s.rsFooterPill}>
+                  <Ionicons name="calendar-outline" size={13} color={colors.deepNavy} />
+                  <Text style={s.rsFooterPillText}>My Shared Trips</Text>
+                </Pressable>
+                <Pressable onPress={() => router.push("/ride-sharing/creator")} style={s.rsFooterPill}>
+                  <Ionicons name="speedometer-outline" size={13} color={colors.royalBlue} />
+                  <Text style={s.rsFooterPillText}>Creator Dashboard</Text>
+                </Pressable>
+              </View>
+            </View>
+          </FadeInView>
 
           {/* ---------- Saved Addresses ---------- */}
           <FadeInView delay={280} distance={14}>
@@ -1237,6 +1494,17 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  bellDot: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.gold,
+    borderWidth: 1.5,
+    borderColor: colors.deepNavy,
+  },
   avatarBtn: {
     width: 36,
     height: 36,
@@ -1439,21 +1707,184 @@ const s = StyleSheet.create({
 
   quickGrid: {
     flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 14,
-    marginBottom: 18,
+    gap: 6,
+    paddingHorizontal: 12,
+    marginBottom: 14,
   },
   quickTile: {
     flex: 1,
-    borderRadius: 16,
+    minHeight: 88,
+    borderRadius: 14,
     borderWidth: 1,
-    paddingVertical: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+  },
+  quickTileNew: { borderWidth: 1.5 },
+  newBadge: {
+    position: "absolute",
+    top: -7,
+    right: 3,
+    backgroundColor: colors.gold,
+    borderRadius: 999,
     paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    zIndex: 2,
+  },
+  newBadgeText: { fontFamily: fonts.bold, fontSize: 8.5, color: colors.deepNavy },
+  quickTitle: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 13, color: colors.deepNavy, textAlign: "center" },
+  quickSub: { fontFamily: fonts.body, fontSize: 8.2, lineHeight: 10.5, color: "#526581", textAlign: "center" },
+
+  homeDateRow: { gap: 6 },
+  homeDatePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F6F9FE",
+    borderWidth: 1,
+    borderColor: "#E2EAF5",
+    borderRadius: 13,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    minHeight: 46,
+  },
+  homeDateText: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.deepNavy, marginTop: 1 },
+  iosDateWrap: { alignItems: "flex-start" },
+
+  rideShareSection: {
+    marginHorizontal: 14,
+    marginBottom: 18,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#DCE7F5",
+    padding: 11,
+    gap: 10,
+    shadowColor: colors.deepNavy,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  rsBanner: {
+    borderRadius: 14,
+    padding: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#DCEBFF",
+    overflow: "hidden",
+  },
+  rsBannerLeft: { flexDirection: "row", alignItems: "center", gap: 9, flex: 1 },
+  rsIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "#059669",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rsTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.deepNavy },
+  rsSubtitle: { fontFamily: fonts.body, fontSize: 11.5, color: "#475569", marginTop: 1 },
+  rsCarWrap: { width: 82, height: 44, alignItems: "flex-end", justifyContent: "center" },
+  rsCarImg: { width: 82, height: 44 },
+
+  rsActionRow: { flexDirection: "column", gap: 9 },
+  rsJoinCard: {
+    width: "100%",
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#C8DDFC",
+    borderRadius: 16,
+    padding: 12,
+    gap: 9,
+  },
+  rsCreateCard: {
+    width: "100%",
+    backgroundColor: "#FFF8E6",
+    borderWidth: 1,
+    borderColor: "#FDE3A7",
+    borderRadius: 16,
+    padding: 12,
+    gap: 9,
+  },
+  rsActionHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+  rsJoinIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  rsCreateIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  rsActionTitle: { fontFamily: fonts.bold, fontSize: 14.5, color: colors.deepNavy },
+  rsActionSub: { fontFamily: fonts.body, fontSize: 11.5, color: "#526581", marginTop: 1 },
+  rsChipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  rsChip: {
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
-  quickTitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.deepNavy, textAlign: "center" },
-  quickSub: { fontFamily: fonts.body, fontSize: 9.5, lineHeight: 13, color: "#526581", textAlign: "center" },
+  rsChipText: { fontFamily: fonts.semibold, fontSize: 10.5, color: colors.deepNavy },
+  rsChipAmber: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  rsChipTextAmber: { fontFamily: fonts.semibold, fontSize: 10.5, color: "#78350F" },
+
+  rsViewAllLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    paddingVertical: 4,
+  },
+  rsViewAllText: { fontFamily: fonts.bold, fontSize: 12, color: colors.royalBlue },
+  rsEmptyBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    backgroundColor: "#F6F9FE",
+    borderWidth: 1,
+    borderColor: "#E2EAF5",
+    borderRadius: 13,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+  },
+  rsEmptyText: { flex: 1, fontFamily: fonts.body, fontSize: 11.5, lineHeight: 16, color: "#475569" },
+  rsNotifStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: "#FFF4DB",
+    borderWidth: 1,
+    borderColor: "#FCE5AE",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  rsNotifText: { flex: 1, fontFamily: fonts.bold, fontSize: 11.5, color: "#9A6200" },
+  rsFooterLinks: { flexDirection: "row", gap: 8 },
+  rsFooterPill: {
+    flex: 1,
+    minHeight: 34,
+    borderRadius: 10,
+    backgroundColor: "#F4F7FC",
+    borderWidth: 1,
+    borderColor: "#E2EAF5",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+  },
+  rsFooterPillText: { fontFamily: fonts.semibold, fontSize: 11, color: colors.deepNavy },
 
   sectionHead: {
     flexDirection: "row",

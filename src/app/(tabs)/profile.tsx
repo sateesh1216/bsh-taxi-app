@@ -151,6 +151,37 @@ export default function Profile() {
       </View>
 
       <View style={s.sectionHead}>
+        <Text style={s.sectionTitle}>Ride Sharing</Text>
+        <Text style={s.sectionHint}>Manage your creator profile, shared trips and requests</Text>
+      </View>
+      <GlassCard style={s.linkCard}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/ride-sharing/creator")} style={s.infoLink}>
+          <View style={[s.infoIcon, { backgroundColor: "#E8F8F0" }]}><Ionicons name="speedometer-outline" size={19} color="#059669" /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.linkTitle}>Ride Creator Dashboard</Text>
+            <Text style={s.linkSub}>Vehicle profile, passenger requests & earnings</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/ride-sharing/my-trips")} style={[s.infoLink, s.linkBorder]}>
+          <View style={s.infoIcon}><Ionicons name="people-outline" size={19} color={colors.royalBlue} /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.linkTitle}>My Shared Trips</Text>
+            <Text style={s.linkSub}>Created, joined, pending & completed shared rides</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/ride-sharing/notifications")} style={[s.infoLink, s.linkBorder]}>
+          <View style={[s.infoIcon, { backgroundColor: "#FFF4DB" }]}><Ionicons name="notifications-outline" size={19} color="#D97706" /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.linkTitle}>Ride Sharing Alerts</Text>
+            <Text style={s.linkSub}>Join requests, approvals & cancellation updates</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+        </Pressable>
+      </GlassCard>
+
+      <View style={s.sectionHead}>
         <Text style={s.sectionTitle}>{t("saved_addresses")}</Text>
         <Text style={s.sectionHint}>{t("saved_addresses_hint")}</Text>
       </View>
